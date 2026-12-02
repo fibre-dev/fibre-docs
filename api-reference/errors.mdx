@@ -47,6 +47,7 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | `size_too_large` | 400 | The requested CPU and memory are larger than the largest size |
 | `needs_vm` | 400 | A listed need (`docker`, `fuse`, …) runs only on runtime `vm`, but the runtime is `standard` |
 | `init_needs_vm` | 400 | `init` (systemd as PID 1) runs only on runtime `vm` |
+| `runtime_conflict` | 400 | `runtime` and the older `runtime_type` name different runtimes: send `runtime` only |
 | `vm_unavailable` | 503 | No host that runs VMs is available: retry later, or use runtime `standard` if no need requires a VM |
 | `invalid_cursor` | 400 | The `cursor` is not one this list returned: pass `next_cursor` as it came |
 | `invalid_idempotency_key` | 400 | `Idempotency-Key` must be 1 to 255 printable characters without spaces |
@@ -55,10 +56,12 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | `snapshot_fields_fixed` | 400 | A sandbox started from a snapshot takes these fields from the snapshot |
 | `create_failed` | 503 | Creating the sandbox failed and nothing was left behind: retry |
 | `start_failed` | 503 | The sandbox failed to start: check the image and its entrypoint |
+| `engine_error` | 503 | The sandbox failed to start: retry, or check the image and its entrypoint |
 | `no_capacity` | 503 | No host has room for this sandbox now: retry later |
 | `not_running` | 409 | The sandbox is asleep or not running |
 | `command_required` | 400 | `command` must be a non-empty array of strings |
 | `exec_failed` | 502 | The command could not be run in the sandbox |
+| `exec_timeout` | 504 | The command ran past exec's 30 s limit and was stopped: start long commands in the background |
 | `engine_unreachable` | 502 | The sandbox's host did not answer: retry |
 
 ## Commands
@@ -82,6 +85,13 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | `file_too_large` | 413 | The file is larger than allowed |
 | `upload_aborted` | 400 | The upload ended before its last byte; nothing was written |
 | `disk_full` | 507 | The sandbox's disk is full |
+| `files_unsupported` | 501 | This file operation is not supported on this sandbox |
+
+## Secrets
+
+| Code | Status | Meaning |
+|---|---|---|
+| `secret_not_found` | 404 | No stored secret with this name: set it first (`POST /v1/secrets`) |
 
 ## Snapshots and images
 
@@ -116,6 +126,12 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | `payment_required` | 402 | Out of credit: add funds or turn on auto top-up |
 | `subscription_required` | 402 | Choose a plan or start the trial to run sandboxes |
 | `trial_limit` | 402 | The trial does not allow this: choose a plan |
+| `spend_limit` | 402 | The organization's spend limit is reached |
+| `invalid_plan` | 400 | No plan with this id |
+| `invalid_amount` | 400 | The amount is outside the allowed range |
+| `billing_provider_error` | 502 | The payment provider returned an error: retry |
+| `billing_error` | 503 | Recording the billing session failed: retry |
+| `billing_not_configured` | 503 | Billing is not available on this deployment |
 | `org_limit` | 429 | The organization already uses as much of the machines that could run this sandbox as one organization may: stop some first |
 
 ## Webhooks

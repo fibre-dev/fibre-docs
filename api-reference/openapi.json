@@ -2301,6 +2301,16 @@
               }
             }
           },
+          "504": {
+            "description": "`exec_timeout`: The command ran past exec's 30 s limit and was stopped: start long commands in the background",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
           "401": {
             "description": "`missing_credentials`, `invalid_api_key`: no key, or a wrong, revoked or expired one",
             "content": {

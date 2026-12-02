@@ -149,7 +149,7 @@ print(f"\ntests exited with {exit_code}")  # tests exited with 0
 if [ "$EXIT_CODE" -eq 0 ]; then
   fibre delete "$SBX"
 else
-  # keep the sandbox to debug: it sleeps, costs nothing, and lives for its lifetime
+  # keep the sandbox to debug: it sleeps (no compute cost) until its lifetime ends
   echo "Tests failed. Debug in sandbox $SBX (label run=$RUN_ID)."
   exit 1
 fi
@@ -159,7 +159,7 @@ fi
 if (exitCode === 0) {
   await sbx.delete();
 } else {
-  // keep the sandbox to debug: it sleeps, costs nothing, and lives for its lifetime
+  // keep the sandbox to debug: it sleeps (no compute cost) until its lifetime ends
   console.log(`Tests failed. Debug in sandbox ${sbx.id} (label run=${runId}).`);
   process.exitCode = 1;
 }
@@ -169,7 +169,7 @@ if (exitCode === 0) {
 if exit_code == 0:
     sbx.delete()
 else:
-    # keep the sandbox to debug: it sleeps, costs nothing, and lives for its lifetime
+    # keep the sandbox to debug: it sleeps (no compute cost) until its lifetime ends
     print(f"Tests failed. Debug in sandbox {sbx.id} (label run={run_id}).")
     sys.exit(1)
 ```

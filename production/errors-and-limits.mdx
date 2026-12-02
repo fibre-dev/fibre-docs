@@ -175,6 +175,7 @@ Here is every limit in one place:
 |---|---|
 | **Sandboxes kept** | By plan: 100, 300, 1,000 or 2,000, awake or asleep. Above it a create is refused (`429 sandbox_limit`) |
 | **Starts and wakes a day** | By plan: 200, 840, 1,680 or 2,400. Above it, $0.03 each |
+| **API requests** | Per account, each minute: 1,200 reads (`GET`) and 600 other requests on the $20 plan; 3×, 10× and 20× that on the larger plans. Above it `429 rate_limited`, with `retry_after_ms` |
 | Lifetime | None unless you set one: kept until you delete it. 60 seconds to 10 years; change or remove it at any time |
 | Idle timeout | 0 (never sleep) to a day; 300 seconds unless set |
 | Sizes | Up to 16 vCPU, 32 GB memory, 80 GB disk |
@@ -186,6 +187,8 @@ Here is every limit in one place:
 | Files | Up to the sandbox's free disk |
 | Network allow list | 200 entries |
 | Browser | One per sandbox |
+| Shells | 5 open at once per user |
+| Secrets | 50 named per sandbox or command |
 | API keys | Expire after up to 365 days, or never |
 | Idempotency keys | 1 to 255 characters, kept 24 hours |
 | Webhook endpoints | 10 per account; 10 seconds to answer; 7 attempts |

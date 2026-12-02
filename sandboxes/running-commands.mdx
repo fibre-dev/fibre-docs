@@ -98,7 +98,8 @@ A few things are worth knowing:
 - **A failing command is not an error.** If the command exits with a non-zero code, the call still succeeds and
   you read the code in `exit_code` (`exitCode` in TypeScript). Errors are reserved for problems with the request
   itself, such as an unknown sandbox.
-- **Over HTTP, an exec stops after 30 seconds** and keeps at most 4 MB of each output stream. If the output was
+- **Over HTTP, an exec stops after 30 seconds** (the command is stopped and the answer is `504 exec_timeout`) and
+  keeps at most 4 MB of each output stream. If the output was
   cut, `stdout_truncated` or `stderr_truncated` is `true`. An exec runs in the sandbox's default directory with the
   sandbox's environment. For anything longer, or to choose a directory or add variables, use a background command.
 - **In the SDKs, `sbx.run()` has no time limit**, because it starts a background command and waits for it for

@@ -16,7 +16,8 @@ port it listens on. See [bring your own image](/sandboxes/sizes#bring-your-own-i
 
 ## My command stops after 30 seconds
 
-**Why:** `POST /v1/sandboxes/{id}/exec` waits at most 30 seconds.
+**Why:** `POST /v1/sandboxes/{id}/exec` waits at most 30 seconds. A command still running then is stopped, and the
+answer is `504 exec_timeout`.
 
 **Fix:** use a [background command](/sandboxes/running-commands) (`POST /v1/sandboxes/{id}/commands`), which has no
 time limit, and follow its output. In the SDKs, `sbx.run()` already does this.

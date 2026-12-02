@@ -169,7 +169,7 @@ it is shown in brackets.
 
 | Option | Default | What it does |
 |---|---|---|
-| `image` | Fibre's default image | The filesystem it starts from: a public image (`python:3.12-slim`), one you [built or saved](/setup/images) |
+| `image` | Fibre's default image | The filesystem it starts from: a public image (`python:3.12-slim`), or one you [built](/setup/images) |
 | `size` | `small` | `xsmall`, `small`, `medium`, `large` or `xlarge`. See [pricing](/get-started/pricing#sizes-and-prices) |
 | `cpu_cores`, `memory_mb` | | An exact amount instead of a size: 0.25 to 16 cores, 256 MB to 32 GB. Billed as the smallest size that covers both |
 | `runtime` | `standard` | `standard` or `vm`. Leave it out and Fibre picks from `needs`. See [runtimes](/sandboxes/runtimes) |
@@ -178,7 +178,7 @@ it is shown in brackets.
 | `env_vars` (`env`) | | Environment variables for every command in the sandbox |
 | `entrypoint` | the image's | The command the sandbox runs as its main program |
 | `exposed_port` (`exposedPort`) | `8000` | The port its `url` serves. See [serve an app](/connect/public-urls) |
-| `ready` | `process` on the default image; `port` with your own `image` or `entrypoint` | When it counts as running. `process`: as soon as it runs, kept alive for you to run commands in. `port`: once its program answers on `exposed_port` |
+| `ready` | `process` on the default image, with `init`, or for a desktop; `port` with your own `image` or `entrypoint` | When it counts as running. `process`: as soon as it runs, kept alive for you to run commands in. `port`: once its program answers on `exposed_port` |
 | `lifetime_sec` (`lifetime`) | none | Seconds until it is deleted automatically: 60 up to 10 years. Without it, the sandbox is kept until you delete it. Change or remove it later |
 | `idle_timeout_sec` (`idleTimeout`; `idle_timeout` in Python) | `300` | Quiet seconds before it sleeps: up to 86400; **`0` never sleeps** |
 | `network` | open | `{"allow": ["pypi.org", "*.github.com"]}` to reach only those; `{"block": true}` for no network |

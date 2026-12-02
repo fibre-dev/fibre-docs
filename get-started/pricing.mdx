@@ -1,14 +1,14 @@
 ---
 title: "Pricing and limits"
 icon: "tag"
-description: "What a sandbox costs per awake hour at each size, a worked monthly cost, the plans, the free trial, and every limit in one place."
+description: "What a sandbox costs per awake hour at each size, a worked monthly cost, the plans, the free trial, and the main limits."
 ---
 
 Fibre charges for compute **by the second, and only while a sandbox is awake**. When a sandbox has nothing to do,
 it goes to sleep on its own, and a sleeping sandbox costs nothing for compute. This is why you can give every user
 or every task its own sandbox without paying for machines that sit idle.
 
-This page explains what each size costs, how storage and plans work, and lists every limit in one place.
+This page explains what each size costs, how storage and plans work, and lists the main limits.
 
 ## Sizes and prices
 
@@ -64,7 +64,8 @@ keep up to 2 sandboxes, use the `xsmall`, `small` and `medium` sizes, and start 
 
 ## Limits
 
-These are the limits that apply to every account. Each one is explained on the page about that feature.
+These are the main limits. Each one is explained on the page about that feature, and the full list is in
+[errors, retries and limits](/production/errors-and-limits#limits).
 
 | | Limit |
 |---|---|
@@ -75,6 +76,7 @@ These are the limits that apply to every account. Each one is explained on the p
 | Labels | Up to 16 per sandbox |
 | Browser | One per sandbox |
 | API keys | Expire after up to 365 days, or never |
+| API requests | 1,200 reads and 600 other requests a minute on the $20 plan; more on the larger plans |
 
 ## Next
 
