@@ -1,0 +1,85 @@
+---
+title: "Pricing and limits"
+icon: "tag"
+description: "What a sandbox costs per awake hour at each size, a worked monthly cost, the plans, the free trial, and every limit in one place."
+---
+
+Fibre charges for compute **by the second, and only while a sandbox is awake**. When a sandbox has nothing to do,
+it goes to sleep on its own, and a sleeping sandbox costs nothing for compute. This is why you can give every user
+or every task its own sandbox without paying for machines that sit idle.
+
+This page explains what each size costs, how storage and plans work, and lists every limit in one place.
+
+## Sizes and prices
+
+The size of a sandbox decides how much CPU, memory and disk it has, and its price per hour of awake time. You
+choose the size when you create the sandbox.
+
+| Size | vCPU | Memory | Disk | Per awake hour |
+|---|---|---|---|---|
+| `small` | 2 | 4 GB | 10 GB | $0.015 |
+| `default` | 4 | 8 GB | 20 GB | $0.030 |
+| `large` | 8 | 16 GB | 40 GB | $0.060 |
+| `xlarge` | 16 | 32 GB | 80 GB | $0.165 |
+
+Both [runtimes](/sandboxes/runtimes), `standard` and `vm`, cost the same for a given size. Network traffic is
+included in the price.
+
+<Card title="What a month costs" icon="calculator">
+Say a `default` sandbox is awake 3 hours a day for a 30-day month. That is 90 awake hours, and 90 × $0.030 =
+**$2.70**. For the other 21 hours of each day it is asleep and costs nothing for compute.
+</Card>
+
+## Storage
+
+When a sandbox sleeps, Fibre saves its memory and files so that it can wake up exactly where it was. That saved
+state, together with any [snapshots](/setup/snapshots) you keep, counts towards your storage. Every account
+includes **20 GB**, and storage beyond that costs **$0.10 per GB per month**.
+
+## Plans
+
+A plan sets how many sandboxes you can run at once and how many you can start each day. **The plan's price comes
+back to you as credit**, which pays for awake time and storage. Credit you do not use rolls over for up to 3
+months.
+
+| Per month | Credit | Sandboxes at once | Starts and wakes a day |
+|---|---|---|---|
+| $20 | $20 | 100 | 200 |
+| $100 | $100 | 300 | 840 |
+| $500 | $500 | 1,000 | 1,680 |
+| $2,000 | $2,000 | 2,000 | 2,400 |
+
+- If you go above your plan's numbers, your sandboxes still start straight away. They are never queued. Each start
+  above the limit costs **$0.03**.
+- Awake time beyond your credit is paid from a prepaid balance. You can turn on automatic top-up so the balance
+  never runs out.
+
+## Free trial
+
+The free trial lasts 7 days and includes $20 of awake time. A card is needed to start it. During the trial you can
+run up to 2 sandboxes at once, use the `small` and `default` sizes, and start up to 100 sandboxes a day.
+
+## Limits
+
+These are the limits that apply to every account. Each one is explained on the page about that feature.
+
+| | Limit |
+|---|---|
+| Exec | Stops after 30 seconds; [background commands](/sandboxes/running-commands) run as long as the sandbox lives |
+| Lifetime | 60 seconds to a day per call (1 hour by default); extend as often as you need |
+| Idle timeout | 5 minutes by default; any number of seconds up to a day, or `0` to never sleep |
+| Disk | By size, 10 to 80 GB |
+| Labels | Up to 16 per sandbox |
+| Browser | One per sandbox |
+| API keys | Expire after up to 365 days, or never |
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Sleep and wake" icon="moon" href="/sandboxes/sleep-and-wake">
+    What a sleeping sandbox keeps, and how to keep one awake if you need to.
+  </Card>
+  <Card title="Quickstart" icon="rocket" href="/get-started/quickstart">
+    Your first sandbox in four steps.
+  </Card>
+</CardGroup>

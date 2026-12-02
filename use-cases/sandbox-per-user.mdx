@@ -1,0 +1,203 @@
+---
+title: "A sandbox per user"
+sidebarTitle: "Sandbox per user"
+icon: "users"
+description: "Give every user of your product their own sandbox: a workspace for their agent, their files and their running app. Three patterns with their monthly costs, the code to find or create a user's sandbox, and what to do when users come and go."
+---
+
+Many products give **each user a machine of their own**: an AI app builder, a coding assistant, a notebook, or an
+agent that works on the user's files. Products like these have three needs in common:
+
+- **Each user's code must be kept apart** from everyone else's.
+- **A user's work must still be there** when they come back tomorrow.
+- **The bill must not grow because of users who are not active** right now.
+
+This page shows how to meet all three with Fibre, and what it costs.
+
+## Three patterns
+
+There are three common ways to give users sandboxes. The first one suits almost every product:
+
+| Pattern | How it works | A user costs, per month | Use it when |
+|---|---|---|---|
+| **Sleep between turns** (Fibre's default) | One sandbox per user. It sleeps a few minutes after the last action and wakes on the next | **Only their active minutes**: 20 hours of use on `default` is **$0.60** | Almost always |
+| Always on | `idle_timeout_sec: 0`. Never sleeps | 730 hours on `default`: **$21.90** | Bots, workers, apps that must answer in milliseconds |
+| One sandbox per task | A fresh copy of a snapshot per request, deleted after | Each task's seconds | Stateless jobs: code execution, file conversion |
+
+**With sleep, inactive users cost nothing for compute.** You do not need to write any code to stop and start
+sandboxes: a request to a sleeping sandbox wakes it, with the user's programs and memory exactly as they left
+them.
+
+## Find or create a user's sandbox
+
+Each time a user does something, your app needs their sandbox. You do not need to store sandbox IDs in your own
+database for this: **label each sandbox with the user's ID**, and look it up by that label. If the user does not
+have a sandbox yet, create one. Each visit also extends the sandbox's lifetime by a day, so the sandboxes of users
+who stop coming back expire on their own:
+
+<CodeGroup>
+```bash title="CLI" run
+sandbox_for_user() {
+  local id
+  id=$(fibre list --label app=builder --label user="$1" --json | jq -r '.[0].id // empty')
+  if [ -n "$id" ]; then
+    fibre update "$id" --lifetime 1d > /dev/null   # each visit extends it by a day: idle users expire on their own
+    echo "$id"
+  else
+    fibre create --label app=builder --label user="$1" --idle-timeout 5m --lifetime 1d --port 3000 --json | jq -r .id
+  fi
+}
+
+FIRST=$(sandbox_for_user user-42)
+AGAIN=$(sandbox_for_user user-42)
+[ "$FIRST" = "$AGAIN" ] && echo "the same sandbox on every visit"
+```
+
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+async function sandboxForUser(userId: string): Promise<Sandbox> {
+  for await (const existing of Sandbox.list({ labels: { app: "builder", user: userId } })) {
+    await existing.update({ lifetime: 86400 });       // each visit extends it by a day: idle users expire on their own
+    return existing;
+  }
+  return Sandbox.create({
+    labels: { app: "builder", user: userId },
+    idleTimeout: 300,                                  // sleep 5 minutes after the last action
+    lifetime: 86400,
+    exposedPort: 3000,                                 // the user's app, at the sandbox's URL
+  });
+}
+
+const first = await sandboxForUser("user-42");
+const again = await sandboxForUser("user-42");
+console.log(first.id === again.id); // true: the same sandbox on every visit
+```
+
+```python title="Python" run
+from fibre import Sandbox
+
+
+def sandbox_for_user(user_id: str) -> Sandbox:
+    for existing in Sandbox.list(labels={"app": "builder", "user": user_id}):
+        existing.update(lifetime=86400)  # each visit extends it by a day: idle users expire on their own
+        return existing
+    return Sandbox.create(
+        labels={"app": "builder", "user": user_id},
+        idle_timeout=300,  # sleep 5 minutes after the last action
+        lifetime=86400,
+        exposed_port=3000,  # the user's app, at the sandbox's URL
+    )
+
+
+first = sandbox_for_user("user-42")
+again = sandbox_for_user("user-42")
+print(first.id == again.id)  # True: the same sandbox on every visit
+```
+</CodeGroup>
+
+There is one subtle case. If two requests for a brand-new user arrive at the same moment, both might find no
+sandbox and both might create one. To prevent that, send an **idempotency key based on the user's ID**. Both
+requests then get the same sandbox:
+
+<CodeGroup>
+```typescript title="TypeScript" norun reason="shows the header option on a raw call"
+await fibre.json("POST", "/v1/sandboxes", {
+  body: { labels: { app: "builder", user: userId }, idle_timeout_sec: 300, lifetime_sec: 86400 },
+  headers: { "Idempotency-Key": `builder-user-${userId}` },
+});
+```
+
+```python title="Python" norun reason="shows the header option on a raw call"
+fibre.json(
+    "POST", "/v1/sandboxes",
+    json={"labels": {"app": "builder", "user": user_id}, "idle_timeout_sec": 300, "lifetime_sec": 86400},
+    headers={"Idempotency-Key": f"builder-user-{user_id}"},
+)
+```
+</CodeGroup>
+
+## Start every user ready
+
+A new user should not have to wait for `npm install` to finish before they can start. Prepare one sandbox with your
+stack, save it as a [snapshot](/setup/snapshots), and create every user's sandbox from it. **Each one then starts
+with the dependencies installed and your development server already running:**
+
+<CodeGroup>
+```bash title="CLI" norun reason="needs your own snapshot"
+fibre create --snapshot builder-stack-v3 --label app=builder --label user="$1" --lifetime 1d --json | jq -r .id
+```
+
+```typescript title="TypeScript" norun reason="needs your own snapshot"
+return Sandbox.create({ snapshot: "builder-stack-v3", labels: { app: "builder", user: userId }, lifetime: 86400 });
+```
+
+```python title="Python" norun reason="needs your own snapshot"
+return Sandbox.create(snapshot="builder-stack-v3", labels={"app": "builder", "user": user_id}, lifetime=86400)
+```
+</CodeGroup>
+
+## Show the user their app
+
+If you create the sandbox with `exposedPort`, whatever the user's app serves on that port is available at the
+sandbox's `url`. You can show it in a frame next to your chat, or simply give the user the link. **A visit wakes
+a sleeping sandbox**, so the preview still works after the user has been away. See
+[public URLs](/connect/public-urls).
+
+## When users come and go
+
+Here is what to do, or not do, as users come and go:
+
+| Event | Do |
+|---|---|
+| User returns after an hour | Nothing: the next call wakes their sandbox as they left it |
+| User returns after a week | Extend the lifetime on every visit (above), and their sandbox is still there |
+| User inactive for good | Do nothing: the lifetime ends and the sandbox is deleted |
+| User deletes their project | Delete the sandbox. **Only on an explicit action**, never on a timer |
+| You ship a new stack | New users start from the new snapshot; offer existing users a "rebuild" that creates a fresh sandbox |
+
+<Tip>
+**Keep a copy of the user's important work outside the sandbox as well.** Push their code to a repository, or copy
+important files out with the [files API](/sandboxes/files) when a session ends. A sandbox is a workspace, not a
+backup.
+</Tip>
+
+## Clean up
+
+<CodeGroup>
+```bash title="CLI" run
+fibre delete "$FIRST"
+```
+
+```typescript title="TypeScript" run
+await first.delete();
+```
+
+```python title="Python" run
+first.delete()
+```
+</CodeGroup>
+
+## What it costs, worked through
+
+Here is an example with real numbers: 1,000 users on the `default` size, each active for 30 minutes a day, on 20
+days a month.
+
+| | |
+|---|---|
+| Awake hours | 1,000 × 0.5 × 20 = 10,000 |
+| Compute | 10,000 × $0.030 = **$300 a month** |
+| The same users, always on | 1,000 × 730 × $0.030 = $21,900 a month |
+
+The only difference between those two lines is sleep. See [pricing](/get-started/pricing) for all the prices.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Sleep and wake" icon="moon" href="/sandboxes/sleep-and-wake">
+    What a sleeping sandbox keeps, and what wakes it.
+  </Card>
+  <Card title="A key for one sandbox" icon="key" href="/get-started/api-keys#a-key-for-one-sandbox">
+    Let the user's agent manage its own sandbox, and nothing else.
+  </Card>
+</CardGroup>

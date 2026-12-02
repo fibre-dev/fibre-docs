@@ -1,0 +1,212 @@
+---
+title: "Quickstart"
+icon: "rocket"
+description: "Your first sandbox in four steps: get a key, start a sandbox, run code in it, then let it sleep or delete it."
+---
+
+This page takes you from nothing to a working sandbox in four short steps. You will create an API key, start a
+sandbox, run a small Python program inside it, and then decide whether to keep it or delete it. It takes a few
+minutes.
+
+Every step shows the same thing four ways: with the **CLI**, the **TypeScript SDK**, the **Python SDK** and plain
+**`curl`**, so you can follow along in whichever you prefer.
+
+<Steps>
+<Step title="Get an API key">
+
+Every request to Fibre needs an API key, so that Fibre knows which account it is for.
+
+Sign up at [fibre.dev](https://fibre.dev), open **API keys** in the dashboard, and create a key. It starts with
+`fb_live_`. **Copy it straight away: it is shown only once.** Then make it available to your shell, together with
+the address of the API:
+
+```bash title="Terminal" norun reason="your own key goes here"
+export FIBRE_API_KEY="fb_live_…"
+export FIBRE_API_URL="https://api.fibre.dev"
+```
+
+If you are using the CLI, install it; if you are using TypeScript or Python, add the SDK to your project. They all
+read the same two variables, so there is nothing else to configure:
+
+<CodeGroup>
+```bash title="CLI" norun reason="installs on your own machine"
+curl -fsSL https://fibre.dev/install.sh | sh
+```
+
+```bash title="TypeScript" norun reason="installs into your own project"
+npm install @fibre-dev/sdk
+```
+
+```bash title="Python" norun reason="installs into your own project"
+pip install fibre-sdk
+```
+</CodeGroup>
+
+</Step>
+<Step title="Start a sandbox">
+
+<CodeGroup>
+```bash title="CLI" run
+SBX=$(fibre create --lifetime 10m --json | jq -r .id)
+fibre get "$SBX"   # sbx-… running
+```
+
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+const sbx = await Sandbox.create({ lifetime: 600 });
+console.log(sbx.id, sbx.status); // sbx-… running
+```
+
+```python title="Python" run
+from fibre import Sandbox
+
+sbx = Sandbox.create(lifetime=600)
+print(sbx.id, sbx.status)  # sbx-… running
+```
+
+```bash title="curl" run capture=SBX=.id
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"lifetime_sec": 600}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "id": "…",
+  "status": "running",
+  "runtime": "standard"
+}
+```
+</Accordion>
+
+The call waits until the sandbox is running, then answers. There is no "pending" state to check on. The answer
+includes the sandbox's `id` (it looks like `sbx-1a2b3c4d5e`). Keep it: every other call refers to the sandbox by
+this ID.
+
+Here is what you get when you leave the other options out:
+
+| You get | |
+|---|---|
+| Image | Linux with a shell, Python, Node, git and a browser |
+| Lifetime | 600 seconds, as asked (1 hour if you leave it out) |
+| Sleep | After 5 minutes with nothing happening |
+
+</Step>
+<Step title="Run code in it">
+
+A sandbox is a full Linux machine, so you can put files in it and run programs, just as you would on your own
+computer. Here we write a small Python script into the sandbox, then run it and read its output:
+
+<CodeGroup>
+```bash title="CLI" run
+fibre exec "$SBX" -i -- sh -c 'cat > /tmp/hello.py' <<'PY'
+import platform
+print("hello from", platform.system())
+PY
+fibre exec "$SBX" -- python3 /tmp/hello.py   # hello from Linux
+```
+
+```typescript title="TypeScript" run
+await sbx.files.write("/tmp/hello.py", "import platform\nprint('hello from', platform.system())\n");
+const result = await sbx.run(["python3", "/tmp/hello.py"]);
+console.log(result.exitCode, result.stdout); // 0 hello from Linux
+```
+
+```python title="Python" run
+sbx.files.write("/tmp/hello.py", "import platform\nprint('hello from', platform.system())\n")
+result = sbx.run(["python3", "/tmp/hello.py"])
+print(result.exit_code, result.stdout)  # 0 hello from Linux
+```
+
+```bash title="curl" run
+printf 'import platform\nprint("hello from", platform.system())\n' | \
+  curl -sS -o /dev/null -X PUT "$FIBRE_API_URL/v1/sandboxes/$SBX/files/content?path=/tmp/hello.py" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" --data-binary @-
+
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/exec" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"command": ["python3", "/tmp/hello.py"]}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "exit_code": 0,
+  "stdout": "hello from Linux\n"
+}
+```
+</Accordion>
+
+<Tip>
+This way of running a command (an *exec*) waits for the command to finish, and stops it if it takes longer than 30
+seconds. That is perfect for quick commands. For longer work such as installs, test runs and servers, use
+[background commands](/sandboxes/running-commands) instead.
+</Tip>
+
+</Step>
+<Step title="Let it sleep, or delete it">
+
+You do not need to stop a sandbox when you take a break. **If nothing happens in it for 5 minutes, it goes to
+sleep on its own.** While it sleeps, its memory, programs and files are all kept, and you pay nothing for compute.
+The next call you make to it wakes it up, exactly where it was.
+
+When you have finished with the sandbox for good, delete it:
+
+<CodeGroup>
+```bash title="CLI" run
+fibre delete "$SBX"
+```
+
+```typescript title="TypeScript" run
+await sbx.delete();
+```
+
+```python title="Python" run
+sbx.delete()
+```
+
+```bash title="curl" run
+curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "deleted": true
+}
+```
+</Accordion>
+
+If you forget to delete a sandbox, that is fine too: it is deleted automatically when its lifetime ends (here,
+after 600 seconds).
+
+</Step>
+</Steps>
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Concepts" icon="book" href="/get-started/concepts">
+    The words these docs use, each explained in a few lines.
+  </Card>
+  <Card title="Run commands" icon="terminal" href="/sandboxes/running-commands">
+    Run long commands, watch their output live, and keep programs running.
+  </Card>
+  <Card title="Files" icon="file" href="/sandboxes/files">
+    Move files and folders in and out of a sandbox.
+  </Card>
+  <Card title="Secrets" icon="key" href="/production/secrets">
+    Store API keys once and give them to the commands that need them.
+  </Card>
+  <Card title="Give your agent sandboxes" icon="plug" href="/build-with-ai/mcp-server">
+    Add Fibre's MCP server to Claude Code, Codex, Cursor or OpenCode in one command.
+  </Card>
+  <Card title="From your coding agent" icon="robot" href="/build-with-ai/coding-agents">
+    Let your agent read these docs and write the code.
+  </Card>
+</CardGroup>

@@ -1,0 +1,78 @@
+---
+title: "FAQ"
+icon: "circle-question"
+description: "Short answers to the questions developers ask most about Fibre: what a sandbox is, sleep and cost, limits, security, agents, and how Fibre fits next to your own infrastructure."
+---
+
+<AccordionGroup>
+<Accordion title="What is a sandbox?">
+An isolated Linux machine you start with one API call. It has its own processes, files, network and HTTPS address.
+Your code, your agent or your users run anything in it without touching your systems or each other.
+</Accordion>
+
+<Accordion title="How fast does a sandbox start?">
+The create call answers when the sandbox is running, with no pending state to poll. A copy of a
+[snapshot](/setup/snapshots) starts with its programs already running, so there is no setup time either.
+</Accordion>
+
+<Accordion title="What does a sleeping sandbox cost?">
+Nothing for compute. Its saved state counts towards the storage included with your account (20 GB), then $0.10 per
+GB-month. See [pricing](/get-started/pricing).
+</Accordion>
+
+<Accordion title="What survives a sleep?">
+Memory, files and programs: the same process, with its variables, answers after a wake. On `standard`, start
+long-lived programs with `keep: true`; on `vm`, every process is kept. See [sleep and wake](/sandboxes/sleep-and-wake).
+</Accordion>
+
+<Accordion title="How long can a sandbox live?">
+As long as you keep extending it. Its lifetime is up to a day per call, counted from now, and you can extend it any
+number of times.
+</Accordion>
+
+<Accordion title="Can I run Docker inside a sandbox?">
+Yes, on the `vm` runtime: create it with `needs: ["docker"]`. Docker Compose works too. See
+[Docker and Compose](/use-cases/docker).
+</Accordion>
+
+<Accordion title="Standard or VM: which should I use?">
+Leave it out and Fibre picks from what you ask for. `standard` suits code, tools, tests and browsers; `vm` gives the
+sandbox its own kernel for Docker, systemd and kernel features. Same price. See [runtimes](/sandboxes/runtimes).
+</Accordion>
+
+<Accordion title="Is it safe to run code a model wrote?">
+That is what sandboxes are for. Each one is isolated from your systems and from other sandboxes. For untrusted code,
+also restrict its [network](/production/network) and keep long-lived secrets out of it. See
+[security and isolation](/production/security).
+</Accordion>
+
+<Accordion title="Can my agent use Fibre directly?">
+Yes. Give it a [key bound to its own sandbox](/get-started/api-keys#a-key-for-one-sandbox) so it can manage that
+sandbox and nothing else, or point your coding agent at these docs through their [MCP server](/build-with-ai/coding-agents).
+</Accordion>
+
+<Accordion title="Which agents can run inside a sandbox?">
+Any that runs on Linux: Claude Code, Codex, OpenCode and agents you build with an SDK are shown step by step under
+[Build with AI](/build-with-ai/coding-agents).
+</Accordion>
+
+<Accordion title="Can a sandbox serve a website?">
+Yes. Set `exposed_port`, and whatever listens there is live at the sandbox's HTTPS `url`. A visitor wakes a
+sleeping sandbox. See [public URLs](/connect/public-urls).
+</Accordion>
+
+<Accordion title="How many sandboxes can I run?">
+By plan, from 100 to 2,000 at once, and above that a start is still served at $0.03. See
+[limits](/production/errors-and-limits#limits).
+</Accordion>
+
+<Accordion title="Which languages are installed?">
+Python 3.11 and Node.js 22, with git, curl and a Chromium browser, on the default image. Install anything else, or
+start from any public image. See [sizes and installed tools](/sandboxes/sizes).
+</Accordion>
+
+<Accordion title="Is there a Python SDK?">
+Yes: `pip install fibre-sdk`, for Python 3.11 and later, with a regular and an `asyncio` API. Every page of these
+docs shows it in a Python tab. See the [Python SDK](/sdks/python).
+</Accordion>
+</AccordionGroup>

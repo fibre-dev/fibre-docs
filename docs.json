@@ -1,7 +1,7 @@
 {
   "$schema": "https://mintlify.com/docs.json",
-  "theme": "mint",
-  "name": "fibre",
+  "theme": "aspen",
+  "name": "Fibre",
   "description": "Sandboxes for agents and the code they write: start one, run commands in it, let it sleep with its memory and wake on the next call.",
   "colors": {
     "primary": "#2447d8",
@@ -19,20 +19,35 @@
   },
   "favicon": "/favicon.svg",
   "fonts": {
-    "family": "Plus Jakarta Sans",
-    "source": "/fonts/plus-jakarta-sans-latin.woff2",
-    "format": "woff2"
+    "heading": {
+      "family": "Plus Jakarta Sans",
+      "source": "/fonts/plus-jakarta-sans-latin.woff2",
+      "format": "woff2",
+      "weight": 700
+    },
+    "body": {
+      "family": "Inter",
+      "source": "/fonts/inter-latin.woff2",
+      "format": "woff2",
+      "weight": 400
+    }
   },
   "contextual": {
     "options": [
       "copy",
-      "view"
+      "view",
+      "claude",
+      "chatgpt",
+      "mcp",
+      "add-mcp",
+      "cursor",
+      "vscode"
     ]
   },
   "navbar": {
     "links": [
       {
-        "label": "pricing",
+        "label": "Pricing",
         "href": "https://fibre.dev/#pricing"
       }
     ]
@@ -50,63 +65,339 @@
   "navigation": {
     "tabs": [
       {
-        "tab": "guide",
+        "tab": "Documentation",
         "groups": [
           {
-            "group": "introduction",
+            "group": "Get started",
             "pages": [
               "index",
-              "guide/introduction/quickstart"
+              "get-started/quickstart",
+              "get-started/concepts",
+              "get-started/api-keys",
+              "get-started/pricing"
             ]
           },
           {
-            "group": "sandboxes",
+            "group": "Sandboxes",
             "pages": [
-              "guide/sandboxes/overview",
-              "guide/sandboxes/running-commands",
-              "guide/sandboxes/files",
-              "guide/sandboxes/sleep-and-wake",
-              "guide/sandboxes/runtimes",
-              "guide/sandboxes/browser",
-              "guide/sandboxes/desktop"
+              "sandboxes/overview",
+              "sandboxes/running-commands",
+              "sandboxes/files",
+              "sandboxes/sleep-and-wake",
+              "sandboxes/runtimes",
+              "sandboxes/sizes"
+            ]
+          },
+          {
+            "group": "Connect",
+            "pages": [
+              "connect/public-urls",
+              "connect/browser",
+              "connect/desktop",
+              "connect/web-apps"
+            ]
+          },
+          {
+            "group": "Set up",
+            "pages": [
+              "setup/snapshots",
+              "setup/images",
+              "setup/registries"
+            ]
+          },
+          {
+            "group": "Production",
+            "pages": [
+              "production/webhooks",
+              "production/secrets",
+              "production/network",
+              "production/security",
+              "production/usage",
+              "production/errors-and-limits",
+              "production/best-practices"
+            ]
+          },
+          {
+            "group": "Use cases",
+            "pages": [
+              "use-cases/overview",
+              "use-cases/run-code",
+              "use-cases/coding-agent",
+              "use-cases/parallel",
+              "use-cases/sandbox-per-user",
+              "use-cases/dev-server",
+              "use-cases/ci",
+              "use-cases/evals",
+              "use-cases/docker"
+            ]
+          },
+          {
+            "group": "Help",
+            "pages": [
+              "help/faq",
+              "help/troubleshooting"
             ]
           }
         ]
       },
       {
-        "tab": "examples",
+        "tab": "SDKs",
         "groups": [
           {
-            "group": "getting started",
+            "group": "SDKs",
             "pages": [
-              "examples/getting-started/hello-sandbox",
-              "examples/getting-started/dev-server"
-            ]
-          },
-          {
-            "group": "agents",
-            "pages": [
-              "examples/agents/claude-code",
-              "examples/agents/codex",
-              "examples/agents/opencode",
-              "examples/agents/claude-agent-sdk",
-              "examples/agents/agent-frameworks"
+              "sdks/overview",
+              "sdks/typescript",
+              "sdks/python",
+              "sdks/cli"
             ]
           }
         ]
       },
       {
-        "tab": "reference",
+        "tab": "Build with AI",
         "groups": [
           {
-            "group": "reference",
+            "group": "Get started",
             "pages": [
-              "reference/typescript-sdk",
-              "reference/errors"
+              "build-with-ai/mcp-server",
+              "build-with-ai/coding-agents"
+            ]
+          },
+          {
+            "group": "Coding agents in a sandbox",
+            "pages": [
+              "build-with-ai/claude-code",
+              "build-with-ai/codex",
+              "build-with-ai/opencode"
+            ]
+          },
+          {
+            "group": "Agent SDKs and frameworks",
+            "pages": [
+              "build-with-ai/claude-agent-sdk",
+              "build-with-ai/agent-frameworks"
             ]
           }
         ]
+      },
+      {
+        "tab": "API reference",
+        "groups": [
+          {
+            "group": "Using the API",
+            "pages": [
+              "api-reference/introduction",
+              "api-reference/errors"
+            ]
+          },
+          {
+            "group": "Sandboxes",
+            "pages": [
+              "POST /v1/sandboxes",
+              "GET /v1/sandboxes",
+              "GET /v1/sandboxes/{id}",
+              "PATCH /v1/sandboxes/{id}",
+              "DELETE /v1/sandboxes/{id}",
+              "POST /v1/sandboxes/{id}/exec"
+            ]
+          },
+          {
+            "group": "Commands",
+            "pages": [
+              "POST /v1/sandboxes/{id}/commands",
+              "GET /v1/sandboxes/{id}/commands",
+              "GET /v1/sandboxes/{id}/commands/{cid}",
+              "GET /v1/sandboxes/{id}/commands/{cid}/logs",
+              "POST /v1/sandboxes/{id}/commands/{cid}/stdin",
+              "POST /v1/sandboxes/{id}/commands/{cid}/stdin/close",
+              "POST /v1/sandboxes/{id}/commands/{cid}/kill"
+            ]
+          },
+          {
+            "group": "Files",
+            "pages": [
+              "GET /v1/sandboxes/{id}/files",
+              "DELETE /v1/sandboxes/{id}/files",
+              "GET /v1/sandboxes/{id}/files/stat",
+              "GET /v1/sandboxes/{id}/files/content",
+              "PUT /v1/sandboxes/{id}/files/content"
+            ]
+          },
+          {
+            "group": "Browser and desktop",
+            "pages": [
+              "POST /v1/sandboxes/{id}/browser",
+              "DELETE /v1/sandboxes/{id}/browser",
+              "POST /v1/sandboxes/{id}/desktop"
+            ]
+          },
+          {
+            "group": "Snapshots",
+            "pages": [
+              "POST /v1/snapshots",
+              "GET /v1/snapshots",
+              "GET /v1/snapshots/{name}",
+              "DELETE /v1/snapshots/{name}"
+            ]
+          },
+          {
+            "group": "Secrets",
+            "pages": [
+              "POST /v1/secrets",
+              "GET /v1/secrets",
+              "GET /v1/secrets/{name}",
+              "DELETE /v1/secrets/{name}"
+            ]
+          },
+          {
+            "group": "API keys",
+            "pages": [
+              "POST /v1/auth/api-keys",
+              "GET /v1/auth/api-keys",
+              "DELETE /v1/auth/api-keys/{id}"
+            ]
+          },
+          {
+            "group": "Webhooks",
+            "pages": [
+              "POST /v1/webhooks",
+              "GET /v1/webhooks",
+              "DELETE /v1/webhooks/{id}",
+              "POST /v1/webhooks/{id}/rotate",
+              "POST /v1/webhooks/{id}/test",
+              "GET /v1/webhooks/{id}/deliveries"
+            ]
+          },
+          {
+            "group": "Billing",
+            "pages": [
+              "GET /v1/billing/current",
+              "GET /v1/billing/usage",
+              "GET /v1/billing/usage/summary",
+              "GET /v1/billing/account",
+              "GET /v1/billing/ledger",
+              "POST /v1/billing/checkout",
+              "POST /v1/billing/portal",
+              "POST /v1/billing/topup",
+              "PUT /v1/billing/auto-topup"
+            ]
+          },
+          {
+            "group": "Pricing",
+            "pages": [
+              "GET /v1/pricing"
+            ]
+          }
+        ],
+        "openapi": "api-reference/openapi.json"
       }
     ]
+  },
+  "redirects": [
+    {
+      "source": "/setup/templates",
+      "destination": "/setup/snapshots"
+    },
+    {
+      "source": "/start/quickstart",
+      "destination": "/get-started/quickstart"
+    },
+    {
+      "source": "/start/concepts",
+      "destination": "/get-started/concepts"
+    },
+    {
+      "source": "/start/authentication",
+      "destination": "/get-started/api-keys"
+    },
+    {
+      "source": "/start/what-is-fibre",
+      "destination": "/get-started/pricing"
+    },
+    {
+      "source": "/start/coding-agents",
+      "destination": "/build-with-ai/coding-agents"
+    },
+    {
+      "source": "/guide/sandboxes/overview",
+      "destination": "/sandboxes/overview"
+    },
+    {
+      "source": "/guide/sandboxes/running-commands",
+      "destination": "/sandboxes/running-commands"
+    },
+    {
+      "source": "/guide/sandboxes/files",
+      "destination": "/sandboxes/files"
+    },
+    {
+      "source": "/guide/sandboxes/sleep-and-wake",
+      "destination": "/sandboxes/sleep-and-wake"
+    },
+    {
+      "source": "/guide/sandboxes/runtimes",
+      "destination": "/sandboxes/runtimes"
+    },
+    {
+      "source": "/guide/sandboxes/browser",
+      "destination": "/connect/browser"
+    },
+    {
+      "source": "/guide/sandboxes/desktop",
+      "destination": "/connect/desktop"
+    },
+    {
+      "source": "/examples/getting-started/hello-sandbox",
+      "destination": "/use-cases/run-code"
+    },
+    {
+      "source": "/examples/getting-started/dev-server",
+      "destination": "/use-cases/dev-server"
+    },
+    {
+      "source": "/examples/agents/claude-code",
+      "destination": "/build-with-ai/claude-code"
+    },
+    {
+      "source": "/examples/agents/codex",
+      "destination": "/build-with-ai/codex"
+    },
+    {
+      "source": "/examples/agents/opencode",
+      "destination": "/build-with-ai/opencode"
+    },
+    {
+      "source": "/examples/agents/claude-agent-sdk",
+      "destination": "/build-with-ai/claude-agent-sdk"
+    },
+    {
+      "source": "/examples/agents/agent-frameworks",
+      "destination": "/build-with-ai/agent-frameworks"
+    },
+    {
+      "source": "/reference/typescript-sdk",
+      "destination": "/sdks/typescript"
+    },
+    {
+      "source": "/reference/errors",
+      "destination": "/api-reference/errors"
+    },
+    {
+      "source": "/guide/introduction/quickstart",
+      "destination": "/get-started/quickstart"
+    }
+  ],
+  "api": {
+    "playground": {
+      "display": "interactive"
+    },
+    "examples": {
+      "languages": [
+        "curl",
+        "javascript",
+        "python"
+      ]
+    }
   }
 }

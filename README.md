@@ -1,6 +1,6 @@
-# fibre docs
+# Fibre docs
 
-The documentation for [fibre](https://fibre.dev): sandboxes for agents and the code they write. Built with
+The documentation for [Fibre](https://fibre.dev): sandboxes for agents and the code they write. Built with
 [Mintlify](https://mintlify.com).
 
 ## preview locally

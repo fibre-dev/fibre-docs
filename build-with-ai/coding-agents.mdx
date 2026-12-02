@@ -1,0 +1,119 @@
+---
+title: "Use Fibre from your coding agent"
+description: "Give Claude Code, Codex, Cursor or any other coding agent the Fibre docs, so it can write Fibre code for you: an MCP server to search them, an index written for language models, a Markdown copy of every page, and a prompt to paste."
+icon: "robot"
+sidebarTitle: "From your coding agent"
+---
+
+Coding agents such as Claude Code, Codex and Cursor are very good at writing code against an API, as long as they
+can read its documentation. If your agent can read these docs, you can simply ask it for what you want, for example
+"run my tests in a Fibre sandbox" or "give each user of my app their own sandbox", and it will write the code for
+you.
+
+<Note>
+This page is about your agent **writing code** that uses Fibre. To let your agent **use sandboxes itself**, to run
+your tests, builds and servers away from your machine, add Fibre's own MCP server instead: see
+[MCP server and skill](/build-with-ai/mcp-server).
+</Note>
+
+There are three ways to give your agent the docs. You only need one of them:
+
+| Way | What it is | Best for |
+|---|---|---|
+| **The docs' MCP server** | A small service your agent connects to. It lets the agent search the docs and read any page whenever it needs to | Agents that support MCP: Claude Code, Codex, Cursor, VS Code |
+| **`llms.txt`** | A plain-text index of every page, written for language models | Any agent that can fetch a URL |
+| **Copy a page** | The Markdown of one page, pasted into the conversation | A quick question about one topic |
+
+## Connect the docs' MCP server
+
+MCP (Model Context Protocol) is a standard way for an AI agent to use outside tools. These docs run an MCP server
+at this address:
+
+```text
+https://fibre.mintlify.site/mcp
+```
+
+Once your agent is connected to it, the agent gets two tools: one that **searches the docs**, and one that **reads
+a full page**. It uses them on its own while it works, so it always writes code against the current API.
+
+To add it, run the command for your agent:
+
+<CodeGroup>
+```bash title="Claude Code" norun reason="adds the server to your own agent"
+claude mcp add --transport http fibre-docs https://fibre.mintlify.site/mcp
+```
+
+```bash title="Codex" norun reason="adds the server to your own agent"
+codex mcp add fibre-docs --url https://fibre.mintlify.site/mcp
+```
+</CodeGroup>
+
+If you use **Cursor** or **VS Code**, you do not need a command. Open the menu at the top of any page of these
+docs and choose **Connect to Cursor** or **Connect to VS Code**. For any other agent, the same menu has
+**Copy MCP install command** and **Copy MCP server URL**, which you can paste into your agent's settings.
+
+You can check that the server answers with a single request. It lists the two tools:
+
+```bash title="curl" run
+curl -sS -X POST https://fibre.mintlify.site/mcp \
+  -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
+  -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}'
+```
+
+<Accordion title="Output">
+```text title="output" expected
+search_fibre
+```
+</Accordion>
+
+## Point your agent at `llms.txt`
+
+`llms.txt` is a convention for giving language models a map of a documentation site. These docs publish two
+versions:
+
+- **[`/llms.txt`](https://fibre.mintlify.site/llms.txt)** lists every page with a one-line description. Give this
+  to your agent first, so it knows what exists and can fetch the pages it needs.
+- **[`/llms-full.txt`](https://fibre.mintlify.site/llms-full.txt)** contains all of the docs in one file. It is
+  useful when your agent cannot fetch pages one by one.
+
+Every page is also available as plain Markdown. Add `.md` to the end of its address, for example
+[`/get-started/quickstart.md`](https://fibre.mintlify.site/get-started/quickstart.md).
+
+## Copy a single page
+
+For a quick question about one topic, open the menu at the top of the page you are reading. **Copy page** copies
+it as Markdown, ready to paste into any chat. **Open in Claude** and **Open in ChatGPT** start a new conversation
+with the page already included.
+
+## A prompt to paste
+
+If you would like a starting point, paste this prompt into your agent and then describe what you want to build
+after it. It tells the agent where to read and asks it to clean up after itself:
+
+```text
+Use Fibre to run code in an isolated sandbox. Read https://fibre.mintlify.site/llms.txt and the quickstart first.
+Use the TypeScript SDK (@fibre-dev/sdk) or the Python SDK (fibre-sdk); my API key is in FIBRE_API_KEY. Give every sandbox a lifetime and labels,
+delete it when the work is done, and show me each command's output.
+```
+
+## Run the agent itself inside a sandbox
+
+Everything above is about your agent *writing code that uses* Fibre. You can also do the opposite: run the coding
+agent itself **inside** a Fibre sandbox. The agent then works on a copy of your repository in a machine of its own,
+where it can install packages and run commands freely without touching your computer.
+
+These pages show how, step by step:
+
+- **[Claude Code](/build-with-ai/claude-code)**: Anthropic's coding agent, run without a terminal.
+- **[Codex](/build-with-ai/codex)**: OpenAI's coding agent.
+- **[OpenCode](/build-with-ai/opencode)**: an open-source agent that works with many models.
+- **[Claude Agent SDK](/build-with-ai/claude-agent-sdk)**: build your own agent and run it in a sandbox.
+- **[Agent frameworks](/build-with-ai/agent-frameworks)**: give an agent in your own app a tool that runs its commands in a sandbox.
+
+When an agent runs inside a sandbox, give it a [key that only works on that sandbox](/get-started/api-keys#a-key-for-one-sandbox).
+That way, even if the agent misbehaves, it cannot reach your other sandboxes.
+
+## Next
+
+- **[Quickstart](/get-started/quickstart)**: the calls your agent will make, explained step by step.
+- **[Concepts](/get-started/concepts)**: the words your agent will meet in these docs.

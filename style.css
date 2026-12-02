@@ -1,0 +1,33 @@
+/* fonts: JetBrains Mono for code, from the repo (text and headings are set in docs.json); sizes are Mintlify's defaults */
+@font-face {
+  font-family: "JetBrains Mono";
+  src: url("/fonts/jetbrains-mono-latin.woff2") format("woff2");
+  font-weight: 100 800;
+  font-display: swap;
+}
+
+/* every code block, single or in a tabbed group, in the API playground too: one font */
+pre, code, .code-block,
+[data-component-part="code-block-root"], [data-component-part="code-block-root"] *,
+[data-component-part="code-group-tab-content"], [data-component-part="code-group-tab-content"] * {
+  font-family: "JetBrains Mono", ui-monospace, monospace !important;
+}
+
+/* code inside sentences (package names, API routes, fields): tinted, so it never reads as plain text */
+.mdx-content :not(pre) > code,
+.prose :not(pre) > code,
+[data-component-part="field-name"] code {
+  background: rgba(36, 71, 216, 0.08) !important;
+  color: #1d3aad !important;
+  padding: 0.1em 0.35em;
+  border-radius: 4px;
+  font-size: 0.9em;
+}
+
+/* API reference endpoint pages use the same text sizes as every other page (16px text, 20px subheadings) */
+.prose-sm { font-size: 1rem !important; line-height: 1.75 !important; }
+[data-component-part="field-name"] { font-size: 1rem; }
+[data-component-part="field-meta"],
+[data-component-part="field-info-pill"],
+[data-component-part="field-required-pill"] { font-size: 0.875rem !important; }
+.api-section-heading-title { font-size: 1.25rem; }

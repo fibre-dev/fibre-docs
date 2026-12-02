@@ -1,0 +1,429 @@
+---
+title: "Browser"
+icon: "window-maximize"
+description: "A real Chromium in every sandbox: drive it with Playwright or Puppeteer from inside the sandbox or from your own code, watch it live, and keep its tabs and logins across sleep."
+---
+
+Many tasks need a real web browser: agents that browse the web, scrapers, end-to-end tests, or bots that log in and
+fill in forms. Running that browser on your own machine or servers is awkward and risky. **Every sandbox on Fibre's
+default image has a browser of its own**: Chromium, with Playwright and ChromeDriver already installed, and
+support for Puppeteer.
+
+There are two ways to use it, depending on where your code runs:
+
+| | Script inside the sandbox | Drive it from your code |
+|---|---|---|
+| Where your code runs | In the sandbox, next to the browser | In your app or on your laptop |
+| How it connects | Playwright launches Chromium directly | Over the DevTools protocol, with `cdp_url` |
+| Good for | Scraping jobs, test suites, an agent's own scripts | An agent in your app that controls a page step by step |
+| Watch it live | With the live view | With the live view |
+
+## Run a browser script inside the sandbox
+
+The quickest way to start is to write a Playwright script, run it inside the sandbox, and read its output. This
+example opens Hacker News, reads the five top stories, and takes a screenshot of the page.
+
+<Steps>
+<Step title="Start a sandbox">
+
+<CodeGroup>
+```bash title="CLI" run
+SBX=$(fibre create --size default --lifetime 15m --label docs=browser --json | jq -r .id)
+```
+
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+const sbx = await Sandbox.create({ size: "default", lifetime: 900, labels: { docs: "browser" } });
+```
+
+```python title="Python" run
+from fibre import Sandbox
+
+sbx = Sandbox.create(size="default", lifetime=900, labels={"docs": "browser"})
+```
+
+```bash title="curl" run capture=SBX=.id
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"size": "default", "lifetime_sec": 900, "labels": {"docs": "browser"}}'
+```
+</CodeGroup>
+
+</Step>
+<Step title="Write the script">
+
+<CodeGroup>
+```bash title="CLI" run
+fibre exec "$SBX" -i -- sh -c 'mkdir -p /work && cat > /work/top.cjs' <<'JS'
+const { chromium } = require("playwright");
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.goto("https://news.ycombinator.com");
+  const stories = await page.$$eval(".titleline > a", (links) =>
+    links.slice(0, 5).map((a) => ({ title: a.textContent, url: a.href })));
+  await page.screenshot({ path: "/work/front-page.png" });
+  console.log(JSON.stringify(stories, null, 2));
+  await browser.close();
+})();
+JS
+```
+
+```typescript title="TypeScript" run
+await sbx.files.write("/work/top.cjs", `
+const { chromium } = require("playwright");
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.goto("https://news.ycombinator.com");
+  const stories = await page.$$eval(".titleline > a", (links) =>
+    links.slice(0, 5).map((a) => ({ title: a.textContent, url: a.href })));
+  await page.screenshot({ path: "/work/front-page.png" });
+  console.log(JSON.stringify(stories, null, 2));
+  await browser.close();
+})();
+`);
+```
+
+```python title="Python" run
+sbx.files.write("/work/top.cjs", """
+const { chromium } = require("playwright");
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.goto("https://news.ycombinator.com");
+  const stories = await page.$$eval(".titleline > a", (links) =>
+    links.slice(0, 5).map((a) => ({ title: a.textContent, url: a.href })));
+  await page.screenshot({ path: "/work/front-page.png" });
+  console.log(JSON.stringify(stories, null, 2));
+  await browser.close();
+})();
+""")
+```
+
+```bash title="curl" run
+cat <<'EOF' | curl -sS -o /dev/null -X PUT "$FIBRE_API_URL/v1/sandboxes/$SBX/files/content?path=/work/top.cjs" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" --data-binary @-
+const { chromium } = require("playwright");
+
+(async () => {
+  const browser = await chromium.launch();
+  const page = await browser.newPage();
+  await page.goto("https://news.ycombinator.com");
+  const stories = await page.$$eval(".titleline > a", (links) =>
+    links.slice(0, 5).map((a) => ({ title: a.textContent, url: a.href })));
+  await page.screenshot({ path: "/work/front-page.png" });
+  console.log(JSON.stringify(stories, null, 2));
+  await browser.close();
+})();
+EOF
+```
+</CodeGroup>
+
+Playwright and its Chromium are already installed in the default image, so `require("playwright")` works without
+an `npm install`.
+
+</Step>
+<Step title="Run it and read the result">
+
+<CodeGroup>
+```bash title="CLI" run
+fibre exec "$SBX" --timeout 2m -- node /work/top.cjs | jq '.[0]'   # {"title": "…", "url": "https://…"}
+
+fibre cp "$SBX:/work/front-page.png" front-page.png
+```
+
+```typescript title="TypeScript" run
+const run = await sbx.run(["node", "/work/top.cjs"], { timeout: 120 });
+const stories = JSON.parse(run.stdout);
+console.log(stories[0]); // { title: '…', url: 'https://…' }
+
+const png = await sbx.files.readBytes("/work/front-page.png");
+console.log(`screenshot: ${png.byteLength} bytes`);
+```
+
+```python title="Python" run
+import json
+
+run = sbx.run(["node", "/work/top.cjs"], timeout=120)
+stories = json.loads(run.stdout)
+print(stories[0])  # {'title': '…', 'url': 'https://…'}
+
+png = sbx.files.read_bytes("/work/front-page.png")
+print(f"screenshot: {len(png)} bytes")
+```
+
+```bash title="curl" run capture=TOP=.command_id
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"command": ["node", "/work/top.cjs"]}'
+```
+</CodeGroup>
+
+```bash title="curl: the result" run
+curl -sSN "$FIBRE_API_URL/v1/sandboxes/$SBX/commands/$TOP/logs?follow=1" -H "Authorization: Bearer $FIBRE_API_KEY"
+curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX/files/content?path=/work/front-page.png" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -o front-page.png
+```
+
+<Accordion title="Output">
+```text title="output" expected
+"exit_code":0
+```
+
+The script prints the five stories as JSON:
+
+```json title="stories"
+[
+  {
+    "title": "…",
+    "url": "https://…"
+  }
+]
+```
+</Accordion>
+
+</Step>
+</Steps>
+
+<Tip>
+You can use Python in the same way. Install Playwright with `pip install playwright` in a
+[virtual environment](/sandboxes/sizes#install-what-is-missing), then point it at the installed browser with
+`executable_path="/usr/local/bin/google-chrome"`.
+</Tip>
+
+## Drive the browser from your code
+
+Sometimes the agent runs in **your own app**, not in the sandbox. It then needs to control the browser remotely,
+one step at a time: look at the page, decide what to do, click. For that, ask the sandbox for its browser. You get
+back two links:
+
+<CodeGroup>
+```bash title="CLI" run
+LINKS=$(fibre browser "$SBX" --json)
+CDP=$(echo "$LINKS" | jq -r .cdp_url)
+echo "$LINKS" | jq -r .live_view_url   # open it to watch
+```
+
+```typescript title="TypeScript" run
+const { cdpUrl, liveViewUrl, expiresAt } = await sbx.browser();
+console.log(liveViewUrl); // open it to watch
+```
+
+```python title="Python" run
+links = sbx.browser()
+cdp_url, live_view_url = links.cdp_url, links.live_view_url
+print(live_view_url)  # open it to watch
+```
+
+```bash title="curl" run capture=CDP=.cdp_url
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/browser" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" -d '{}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "cdp_url": "…",
+  "live_view_url": "…",
+  "expires_at": "…"
+}
+```
+</Accordion>
+
+| Link | For | Who may have it |
+|---|---|---|
+| `cdp_url` | Your code: Playwright `connectOverCDP`, Puppeteer `connect` | **Only your backend. It is a password**: whoever has it controls the browser |
+| `live_view_url` | A person: shows the screen, passes on clicks and keys | Safe to show to your user |
+
+`cdp_url` uses the Chrome DevTools Protocol (CDP), the standard way for automation tools to control Chrome. Connect
+to it with Playwright from your own machine or server:
+
+<CodeGroup>
+```typescript title="TypeScript" norun reason="needs Playwright installed where your code runs"
+import { chromium } from "playwright";
+
+const browser = await chromium.connectOverCDP(cdpUrl);
+const context = browser.contexts()[0];                    // the browser's own context: its cookies and logins
+const page = context.pages()[0] ?? (await context.newPage());
+
+await page.goto("https://github.com/login");
+await page.fill("#login_field", process.env.GH_USER!);
+// … your agent decides the next step from page content or a screenshot
+```
+
+```python title="Python" norun reason="needs Playwright installed where your code runs"
+import os
+
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.connect_over_cdp(cdp_url)
+    context = browser.contexts[0]  # the browser's own context: its cookies and logins
+    page = context.pages[0] if context.pages else context.new_page()
+
+    page.goto("https://github.com/login")
+    page.fill("#login_field", os.environ["GH_USER"])
+    # … your agent decides the next step from page content or a screenshot
+```
+</CodeGroup>
+
+**Use the browser's existing context, as above, rather than creating a new one.** The existing context is where
+the browser keeps its cookies and logins, and it is what survives a sleep.
+
+The DevTools address also answers the standard discovery requests, so any tool that speaks CDP can find the
+browser:
+
+<CodeGroup>
+```bash title="CLI" run
+curl -sS "${CDP/ws/http}/json/version" | jq -r .Browser   # Chrome/1…
+```
+
+```typescript title="TypeScript" run
+const version = await fetch(`${cdpUrl.replace(/^ws/, "http")}/json/version`).then((r) => r.json());
+console.log(version.Browser); // Chrome/1…
+```
+
+```python title="Python" run
+import json
+from urllib.request import urlopen
+
+version = json.load(urlopen(cdp_url.replace("ws", "http", 1) + "/json/version"))
+print(version["Browser"])  # Chrome/1…
+```
+
+```bash title="curl" run
+curl -sS "${CDP/ws/http}/json/version"
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "Browser": "…",
+  "webSocketDebuggerUrl": "…"
+}
+```
+</Accordion>
+
+The links work for an hour. To choose a different duration, pass `{"ttl_sec": …}` (between 60 seconds and a day,
+but never longer than the sandbox's lifetime). You can ask for fresh links at any time.
+
+## Watch it live
+
+Open `live_view_url` in any browser. **You see the page exactly as the agent sees it, and you can click and type
+into it yourself.** You could show it to your user while their agent books a flight for them, or open it yourself
+to find out why a script is stuck.
+
+The live view only shows the screen and passes on clicks and key presses. It cannot run code or reach the
+DevTools, so it is safe to share.
+
+## Logins that last
+
+The browser is part of the sandbox, so **when the sandbox sleeps, the browser sleeps with it**, together with its
+open tabs, cookies, local storage and the page it was on. The next connection finds it exactly as it was.
+
+That makes **"log in once, reuse for days"** simple. Give each user a sandbox for the site they want automated.
+The user logs in once through the live view, and from then on your agent uses that logged-in session. Between uses,
+the sandbox sleeps and costs nothing.
+
+## A browser from the start
+
+If you know you will need the browser, ask for it when you create the sandbox with `"needs": ["browser"]`. The
+browser then starts together with the sandbox, and the create answer already includes the links under `browser`.
+Such a sandbox uses the `vm` runtime unless you choose another one, because **browsers run faster there**.
+
+<CodeGroup>
+```bash title="CLI" run
+READY=$(fibre create --needs browser --lifetime 10m --label docs=browser --json | jq -r .id)
+fibre get "$READY"   # runtime: vm (needs:browser)
+```
+
+```typescript title="TypeScript" run
+const ready = await Sandbox.create({ needs: ["browser"], lifetime: 600, labels: { docs: "browser" } });
+console.log(ready.runtime, ready.runtimeReason); // vm needs:browser
+```
+
+```python title="Python" run
+ready = Sandbox.create(needs=["browser"], lifetime=600, labels={"docs": "browser"})
+print(ready.runtime, ready.runtime_reason)  # vm needs:browser
+```
+
+```bash title="curl" run capture=B=.id
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"needs": ["browser"], "lifetime_sec": 600, "labels": {"docs": "browser"}}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "runtime": "vm",
+  "runtime_reason": "needs:browser",
+  "browser": {
+    "cdp_url": "…",
+    "live_view_url": "…",
+    "expires_at": "…"
+  }
+}
+```
+</Accordion>
+
+## Close it
+
+When you no longer need the browser, close it with `closeBrowser()` (or `DELETE /v1/sandboxes/{id}/browser`). This
+cancels every link, closes their connections and stops the browser. The sandbox itself keeps running.
+
+## Good to know
+
+A few details about how the browser behaves:
+
+| | |
+|---|---|
+| Browsers per sandbox | One, shared by every connection |
+| Sleep | A sandbox with its browser open sleeps once **no client is connected** and nothing else happens for its idle timeout |
+| Image | Needs Fibre's default image, or your own image with Chrome at the usual path |
+| Inside the sandbox | `CHROME_PATH`, `PUPPETEER_EXECUTABLE_PATH` point at the installed browser |
+
+## Clean up
+
+<CodeGroup>
+```bash title="CLI" run
+fibre delete "$SBX" "$READY"
+rm -f front-page.png
+```
+
+```typescript title="TypeScript" run
+await sbx.delete();
+await ready.delete();
+```
+
+```python title="Python" run
+sbx.delete()
+ready.delete()
+```
+
+```bash title="curl" run
+for id in "$SBX" "$B"; do
+  curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$id" -H "Authorization: Bearer $FIBRE_API_KEY"; echo
+done
+rm -f front-page.png
+```
+</CodeGroup>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Desktop" icon="desktop" href="/connect/desktop">
+    A whole desktop, not only a browser, for computer-use agents.
+  </Card>
+  <Card title="Public URLs" icon="globe" href="/connect/public-urls">
+    Test your own app with the browser in the same sandbox.
+  </Card>
+</CardGroup>

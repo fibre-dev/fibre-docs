@@ -1,19 +1,154 @@
 ---
-title: "fibre docs"
-description: "fibre's documentation: the guide, complete examples, and the reference for every sdk, cli and api call."
+title: "Introduction"
+sidebarTitle: "Introduction"
+icon: "house"
+description: "Fibre gives every AI agent, user and task its own Linux machine in one API call. It sleeps with its memory when work stops and wakes exactly where it was, so you pay only for the seconds it works."
 ---
 
-Sandboxes for agents and the code they write: start one, run commands in it, let it sleep with its memory and wake on
-the next call.
+Every agent that writes code needs somewhere to run it. Your servers are the wrong place, and a fresh container
+for every step forgets everything the agent just did.
 
-<CardGroup cols={3}>
-  <Card title="guide" href="/guide/introduction/quickstart">
-    One feature per page: what it does, the code, its limits.
+**Fibre gives each agent, user or task its own Linux machine, in one API call.** It comes with a shell, Python,
+Node, git and a browser, and it is isolated from your systems and from every other sandbox. When the work stops, the
+sandbox **goes to sleep with its memory intact** and costs nothing for compute. The next call wakes it exactly where
+it was: the same processes, the same variables, the same open browser tabs.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre run --rm --lifetime 10m -- python3 -c "print('hello from Fibre')"
+```
+
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+const sbx = await Sandbox.create({ lifetime: 600 });
+const { stdout } = await sbx.run(["python3", "-c", "print('hello from Fibre')"]);
+console.log(stdout); // hello from Fibre
+await sbx.delete();
+```
+
+```python title="Python" run
+from fibre import Sandbox
+
+sbx = Sandbox.create(lifetime=600)
+r = sbx.run(["python3", "-c", "print('hello from Fibre')"])
+print(r.stdout)  # hello from Fibre
+sbx.delete()
+```
+
+```bash title="curl" run
+SBX=$(curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"lifetime_sec": 600}' | jq -r .id)
+
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/exec" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"command": ["python3", "-c", "print(\"hello from Fibre\")"]}'
+
+curl -sS -o /dev/null -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "exit_code": 0,
+  "stdout": "hello from Fibre\n"
+}
+```
+</Accordion>
+
+That is a whole sandbox's life: start, run, delete. The [quickstart](/get-started/quickstart) walks through it
+with your own key in four steps.
+
+## How a sandbox lives
+
+```mermaid
+flowchart LR
+  A["Create<br/>one API call"] --> B["Running<br/>commands, files, its URL"]
+  B -- "nothing happening<br/>for a few minutes" --> C["Asleep<br/>memory saved, no compute cost"]
+  C -- "the next call or visit" --> B
+  B --> D["Deleted<br/>by you, or when its lifetime ends"]
+  C --> D
+```
+
+1. **Create** a sandbox when a user signs up, a task starts or a conversation opens. The call returns once it is
+   running.
+2. **Work in it**: run commands and stream their output, move files in and out, serve an app at its own HTTPS
+   address, drive its browser.
+3. **Let it sleep.** When nothing has happened for a few minutes, it sleeps on its own. There is nothing to save
+   or shut down.
+4. **Come back any time.** The next call, or a visit to its URL, wakes it with everything where it was.
+5. **Delete it** when the job is truly done, or let its lifetime end it.
+
+## Why build on Fibre
+
+<CardGroup cols={2}>
+  <Card title="Memory survives sleep" icon="moon" href="/sandboxes/sleep-and-wake">
+    A dev server, a loaded dataset, an agent's session, a logged-in browser: all still there after a wake. **No cold
+    starts to engineer around**, and no state to save and restore.
   </Card>
-  <Card title="examples" href="/examples/getting-started/hello-sandbox">
-    Complete programs to run, grouped by what you are building.
+  <Card title="Pay for awake seconds only" icon="clock" href="/get-started/pricing">
+    Billed per second while a sandbox works, nothing for compute while it sleeps. A sandbox per user, active 30
+    minutes a day on 20 days a month, costs about **$0.30**.
   </Card>
-  <Card title="reference" href="/reference/typescript-sdk">
-    Every sdk, cli and api call, and every error.
+  <Card title="Real machines, two kinds" icon="server" href="/sandboxes/runtimes">
+    `standard` for code, tests and browsers; `vm`, a full virtual machine with its own kernel, for **Docker,
+    Compose and systemd**. Same API, same price.
+  </Card>
+  <Card title="Made for agents" icon="robot" href="/get-started/api-keys">
+    An [MCP server](/build-with-ai/mcp-server) that gives your coding agent sandboxes, keys that work on **one
+    sandbox only**, network allow lists for untrusted code, and signed webhooks.
   </Card>
 </CardGroup>
+
+## What developers build with it
+
+<CardGroup cols={2}>
+  <Card title="A code interpreter for your AI app" icon="wand-magic-sparkles" href="/use-cases/run-code">
+    A model writes Python; a sandbox per conversation runs it and returns the output and charts.
+  </Card>
+  <Card title="A coding agent on your repo" icon="code-branch" href="/use-cases/coding-agent">
+    Claude Code or Codex fixes a bug in a machine of its own; you review the diff.
+  </Card>
+  <Card title="A sandbox per user" icon="users" href="/use-cases/sandbox-per-user">
+    A workspace for every user of your product that costs nothing while they are away.
+  </Card>
+  <Card title="Many agents in parallel" icon="diagram-project" href="/use-cases/parallel">
+    One prepared environment, a copy per task, all running at once.
+  </Card>
+  <Card title="Preview environments" icon="code-pull-request" href="/use-cases/dev-server">
+    A live link for every pull request, updating as the code changes.
+  </Card>
+  <Card title="Browser automation" icon="window-maximize" href="/connect/browser">
+    A real Chromium for Playwright, with a live view and logins that last.
+  </Card>
+</CardGroup>
+
+See [all use cases](/use-cases/overview), each a complete program you can run.
+
+## Start here
+
+<CardGroup cols={3}>
+  <Card title="Quickstart" icon="rocket" href="/get-started/quickstart">
+    Your first sandbox, step by step.
+  </Card>
+  <Card title="Concepts" icon="book" href="/get-started/concepts">
+    The words and states, in one page.
+  </Card>
+  <Card title="From your coding agent" icon="robot" href="/build-with-ai/coding-agents">
+    Let Claude Code, Codex or Cursor write the code.
+  </Card>
+</CardGroup>
+
+## At a glance
+
+| | |
+|---|---|
+| Start | One API call; it answers when the sandbox is running |
+| Billing | Per second, only while awake |
+| Sleep | After 5 minutes with nothing happening; you choose shorter, longer or never |
+| Lifetime | 1 hour unless you set it; up to a day at a time, extended as often as you need |
+| Sizes | `small` 2 vCPU / 4 GB to `xlarge` 16 vCPU / 32 GB, from $0.015 an hour. See [pricing and limits](/get-started/pricing) |
+| Default image | Linux with a shell, Python 3.11, Node 22, git and Chromium; or your own image |
+| Clients | The [TypeScript](/sdks/typescript) and [Python](/sdks/python) SDKs, the [CLI](/sdks/cli) and the [HTTP API](/api-reference/introduction) |
