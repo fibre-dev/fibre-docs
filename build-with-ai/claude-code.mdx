@@ -237,8 +237,8 @@ jq -n --arg key "$ANTHROPIC_API_KEY" '{
 ```
 </CodeGroup>
 
-To continue a particular session rather than the most recent one, use `--resume <session_id>`. To keep a sandbox
-longer than its lifetime, extend it with `sbx.update({ lifetime })`. Read more in
+To continue a particular session rather than the most recent one, use `--resume <session_id>`. To keep the sandbox
+past the lifetime it was given, extend or remove it with `sbx.update({ lifetime })`. Read more in
 [sleep, wake and lifetime](/sandboxes/sleep-and-wake).
 
 ## The API key

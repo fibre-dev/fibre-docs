@@ -240,7 +240,7 @@ For reference, here is every class and method in the SDK:
 | `sbx.spawn(cmd, { cwd, env, secrets, keep, stdin, timeoutSec })` | Start in the background; returns a `Command` |
 | `sbx.command(id)`, `sbx.commands()` | Find commands again |
 | `sbx.files` | `write`, `read`, `readBytes`, `list`, `stat`, `remove` |
-| `sbx.update({ lifetime, idleTimeout, labels })` | Change what can change |
+| `sbx.update({ lifetime, idleTimeout, labels })` | Change what can change; `lifetime: null` removes the lifetime |
 | `sbx.refresh()` | Re-read its status |
 | `sbx.snapshot({ name })` | Take a snapshot: its whole state, with memory |
 | `sbx.browser({ ttl })`, `sbx.closeBrowser()` | Links to its browser; close it |

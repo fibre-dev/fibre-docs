@@ -59,9 +59,9 @@ open. You do not need to write any code to save or restore state. [More about sl
 
 ## Lifetime
 
-Sleep is not deletion. Every sandbox also has a **lifetime**: how long it exists, whether asleep or awake. It is
-one hour unless you set it, and you can extend it as often as you like, up to a day at a time. When the lifetime
-ends, the sandbox is deleted. This means a sandbox you forget about cleans itself up. [More about lifetime](/sandboxes/sleep-and-wake#lifetime).
+Sleep is not deletion, and neither is time passing: **a sandbox is kept until you delete it**, asleep or awake.
+Fibre never deletes one on its own. If you want a sandbox to delete itself, give it a **lifetime**, from 60 seconds
+up to 10 years, counted from when you set it. You can change or remove the lifetime at any time. [More about lifetime](/sandboxes/sleep-and-wake#lifetime).
 
 ## Snapshots
 
@@ -112,7 +112,7 @@ A sandbox that has been deleted, or whose lifetime has ended, no longer exists. 
 | **Exec** | Run a command and wait, up to 30 seconds |
 | **Command** | Run something in the background, as long as needed |
 | **Sleep / wake** | Pauses with its memory when idle, resumes on the next call |
-| **Lifetime** | How long it exists before it is deleted |
+| **Lifetime** | Optional: when it is deleted automatically. Without one, it is kept until you delete it |
 | **Snapshot** | A saved sandbox that new sandboxes start from |
 | **Labels** | Your own tags, for finding sandboxes again |
 | **Address** | Its HTTPS URL |

@@ -20,11 +20,11 @@ still loaded. Creating a fresh sandbox each time throws all of that away and mak
 To find a sandbox again later, give it **labels** that say what it belongs to, such as `{"user": "42"}`, and look it
 up by label. See [a sandbox per user](/use-cases/sandbox-per-user).
 
-## Set a lifetime and an idle timeout that fit
+## Set an idle timeout that fits, and a lifetime if you want one
 
-- **Lifetime:** how long a sandbox may exist, one hour unless you set it. Choose a lifetime that covers the work,
-  and extend it while the work goes on. A user who comes back extends their sandbox by another day; a user who never
-  comes back lets it expire on its own.
+- **Lifetime:** a sandbox is kept until you delete it. Give it a lifetime only when it should delete itself, such
+  as a sandbox per conversation that may be abandoned. A lifetime counts from when you set it, and you can extend
+  or remove it.
 - **Idle timeout:** how long a sandbox waits with nothing happening before it sleeps, 5 minutes unless you set it.
   Shorter saves money; longer keeps it awake through pauses. A sandbox serving a page to people can sleep after a
   minute: the next visitor wakes it.
@@ -33,7 +33,7 @@ See [sleep and wake](/sandboxes/sleep-and-wake).
 
 ## Clean up, and check that you did
 
-Delete a sandbox when its work is done, rather than relying only on its lifetime. Run your clean-up in a `finally`
+Delete a sandbox when its work is done: one you do not delete is kept, and its storage counts towards your bill. Run your clean-up in a `finally`
 block (or with `with` in Python), so a failure in the middle does not leave sandboxes behind. Every so often, list
 sandboxes by label and delete the ones whose work has ended. [Usage](/production/usage) shows what is running and
 what it costs.

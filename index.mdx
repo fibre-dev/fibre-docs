@@ -68,7 +68,7 @@ flowchart LR
   A["Create<br/>one API call"] --> B["Running<br/>commands, files, its URL"]
   B -- "nothing happening<br/>for a few minutes" --> C["Asleep<br/>memory saved, no compute cost"]
   C -- "the next call or visit" --> B
-  B --> D["Deleted<br/>by you, or when its lifetime ends"]
+  B --> D["Deleted<br/>by you, or at a lifetime you set"]
   C --> D
 ```
 
@@ -79,7 +79,7 @@ flowchart LR
 3. **Let it sleep.** When nothing has happened for a few minutes, it sleeps on its own. There is nothing to save
    or shut down.
 4. **Come back any time.** The next call, or a visit to its URL, wakes it with everything where it was.
-5. **Delete it** when the job is truly done, or let its lifetime end it.
+5. **Delete it** when the job is truly done. Until then it is kept, or give it a lifetime and it deletes itself.
 
 ## Why build on Fibre
 
@@ -148,7 +148,7 @@ See [all use cases](/use-cases/overview), each a complete program you can run.
 | Start | One API call; it answers when the sandbox is running |
 | Billing | Per second, only while awake |
 | Sleep | After 5 minutes with nothing happening; you choose shorter, longer or never |
-| Lifetime | 1 hour unless you set it; up to a day at a time, extended as often as you need |
+| Lifetime | None unless you set one: kept until you delete it. Up to 10 years, changed or removed at any time |
 | Sizes | `small` 2 vCPU / 4 GB to `xlarge` 16 vCPU / 32 GB, from $0.015 an hour. See [pricing and limits](/get-started/pricing) |
 | Default image | Linux with a shell, Python 3.11, Node 22, git and Chromium; or your own image |
 | Clients | The [TypeScript](/sdks/typescript) and [Python](/sdks/python) SDKs, the [CLI](/sdks/cli) and the [HTTP API](/api-reference/introduction) |

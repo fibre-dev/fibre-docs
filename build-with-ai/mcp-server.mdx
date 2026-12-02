@@ -145,9 +145,9 @@ context.
 - **Your account:** the server can do what your signed-in key can do. To give an agent less, create a key with fewer
   permissions (see [API keys](/get-started/api-keys)) and set it for the server only, as `FIBRE_API_KEY` in the
   server's `env` in your agent's settings.
-- **Your spending:** sandboxes cost money while they run. Each one the agent creates is deleted when its lifetime
-  ends, one hour unless the agent sets another, and the skill tells the agent to delete sandboxes it no longer
-  needs. `fibre list` shows what is running.
+- **Your spending:** sandboxes cost money while they run, and their storage while they sleep. Each one the agent
+  creates is kept until it is deleted, unless the agent gives it a lifetime, and the skill tells the agent to delete
+  sandboxes it no longer needs. `fibre list` shows every sandbox you have.
 
 ## Check that it works
 

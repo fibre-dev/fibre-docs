@@ -179,7 +179,7 @@ it is shown in brackets.
 | `entrypoint` | the image's | The command the sandbox runs as its main program |
 | `exposed_port` (`exposedPort`) | `8000` | The port its `url` serves. See [serve an app](/connect/public-urls) |
 | `ready` | `process` on the default image; `port` with your own `image` or `entrypoint` | When it counts as running. `process`: as soon as it runs, kept alive for you to run commands in. `port`: once its program answers on `exposed_port` |
-| `lifetime_sec` (`lifetime`) | `3600` | Seconds until it is deleted: 60 to 86400. Extend it later |
+| `lifetime_sec` (`lifetime`) | none | Seconds until it is deleted automatically: 60 up to 10 years. Without it, the sandbox is kept until you delete it. Change or remove it later |
 | `idle_timeout_sec` (`idleTimeout`; `idle_timeout` in Python) | `300` | Quiet seconds before it sleeps: up to 86400; **`0` never sleeps** |
 | `network` | open | `{"allow": ["pypi.org", "*.github.com"]}` to reach only those; `{"block": true}` for no network |
 | `labels` | | Up to 16 key-value tags of yours |
@@ -312,8 +312,9 @@ Sending `labels` **replaces the whole set of labels**. To add one label, send it
 want to keep, as in the example above.
 </Warning>
 
-A new lifetime counts **from the moment you set it**, and can be up to a day per call. There is no limit on how
-often you extend it, so a long-lived workspace can be extended a day at a time, each time its user comes back.
+A new lifetime counts **from the moment you set it**, from 60 seconds up to 10 years. To remove it, so the sandbox
+is kept until you delete it, send `"lifetime_sec": null` (`lifetime: null` in TypeScript, `lifetime=None` in Python,
+`fibre update --no-lifetime` in the CLI).
 
 ## Retry without making two
 
@@ -379,8 +380,8 @@ curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer 
 **Deleting a sandbox is final.** The machine, its files and its saved memory are all removed, and they cannot be
 recovered. Asking for the sandbox afterwards returns `404 sandbox_not_found`.
 
-You do not have to delete every sandbox yourself: one you never delete is removed automatically when its lifetime
-ends.
+**Fibre never deletes a sandbox on its own.** One you do not delete is kept, asleep while nothing happens in it,
+and its storage counts towards your bill, unless you gave it a [lifetime](/sandboxes/sleep-and-wake#lifetime).
 
 To clean up everything that belongs to one user, list their sandboxes by label and delete each one:
 

@@ -32,8 +32,7 @@ them.
 
 Each time a user does something, your app needs their sandbox. You do not need to store sandbox IDs in your own
 database for this: **label each sandbox with the user's ID**, and look it up by that label. If the user does not
-have a sandbox yet, create one. Each visit also extends the sandbox's lifetime by a day, so the sandboxes of users
-who stop coming back expire on their own:
+have a sandbox yet, create one. It is kept until you delete it, so it is there whenever the user comes back:
 
 <CodeGroup>
 ```bash title="CLI" run
@@ -41,10 +40,9 @@ sandbox_for_user() {
   local id
   id=$(fibre list --label app=builder --label user="$1" --json | jq -r '.[0].id // empty')
   if [ -n "$id" ]; then
-    fibre update "$id" --lifetime 1d > /dev/null   # each visit extends it by a day: idle users expire on their own
     echo "$id"
   else
-    fibre create --label app=builder --label user="$1" --idle-timeout 5m --lifetime 1d --port 3000 --json | jq -r .id
+    fibre create --label app=builder --label user="$1" --idle-timeout 5m --port 3000 --json | jq -r .id
   fi
 }
 
@@ -58,13 +56,11 @@ import { Sandbox } from "@fibre-dev/sdk";
 
 async function sandboxForUser(userId: string): Promise<Sandbox> {
   for await (const existing of Sandbox.list({ labels: { app: "builder", user: userId } })) {
-    await existing.update({ lifetime: 86400 });       // each visit extends it by a day: idle users expire on their own
     return existing;
   }
   return Sandbox.create({
     labels: { app: "builder", user: userId },
     idleTimeout: 300,                                  // sleep 5 minutes after the last action
-    lifetime: 86400,
     exposedPort: 3000,                                 // the user's app, at the sandbox's URL
   });
 }
@@ -80,12 +76,10 @@ from fibre import Sandbox
 
 def sandbox_for_user(user_id: str) -> Sandbox:
     for existing in Sandbox.list(labels={"app": "builder", "user": user_id}):
-        existing.update(lifetime=86400)  # each visit extends it by a day: idle users expire on their own
         return existing
     return Sandbox.create(
         labels={"app": "builder", "user": user_id},
         idle_timeout=300,  # sleep 5 minutes after the last action
-        lifetime=86400,
         exposed_port=3000,  # the user's app, at the sandbox's URL
     )
 
@@ -103,7 +97,7 @@ requests then get the same sandbox:
 <CodeGroup>
 ```typescript title="TypeScript" norun reason="shows the header option on a raw call"
 await fibre.json("POST", "/v1/sandboxes", {
-  body: { labels: { app: "builder", user: userId }, idle_timeout_sec: 300, lifetime_sec: 86400 },
+  body: { labels: { app: "builder", user: userId }, idle_timeout_sec: 300 },
   headers: { "Idempotency-Key": `builder-user-${userId}` },
 });
 ```
@@ -111,7 +105,7 @@ await fibre.json("POST", "/v1/sandboxes", {
 ```python title="Python" norun reason="shows the header option on a raw call"
 fibre.json(
     "POST", "/v1/sandboxes",
-    json={"labels": {"app": "builder", "user": user_id}, "idle_timeout_sec": 300, "lifetime_sec": 86400},
+    json={"labels": {"app": "builder", "user": user_id}, "idle_timeout_sec": 300},
     headers={"Idempotency-Key": f"builder-user-{user_id}"},
 )
 ```
@@ -125,15 +119,15 @@ with the dependencies installed and your development server already running:**
 
 <CodeGroup>
 ```bash title="CLI" norun reason="needs your own snapshot"
-fibre create --snapshot builder-stack-v3 --label app=builder --label user="$1" --lifetime 1d --json | jq -r .id
+fibre create --snapshot builder-stack-v3 --label app=builder --label user="$1" --json | jq -r .id
 ```
 
 ```typescript title="TypeScript" norun reason="needs your own snapshot"
-return Sandbox.create({ snapshot: "builder-stack-v3", labels: { app: "builder", user: userId }, lifetime: 86400 });
+return Sandbox.create({ snapshot: "builder-stack-v3", labels: { app: "builder", user: userId } });
 ```
 
 ```python title="Python" norun reason="needs your own snapshot"
-return Sandbox.create(snapshot="builder-stack-v3", labels={"app": "builder", "user": user_id}, lifetime=86400)
+return Sandbox.create(snapshot="builder-stack-v3", labels={"app": "builder", "user": user_id})
 ```
 </CodeGroup>
 
@@ -151,8 +145,8 @@ Here is what to do, or not do, as users come and go:
 | Event | Do |
 |---|---|
 | User returns after an hour | Nothing: the next call wakes their sandbox as they left it |
-| User returns after a week | Extend the lifetime on every visit (above), and their sandbox is still there |
-| User inactive for good | Do nothing: the lifetime ends and the sandbox is deleted |
+| User returns after a week | Nothing: their sandbox is kept until you delete it |
+| User inactive for good | It sleeps, and only its storage is billed. Delete it when your product decides the user has gone, such as when they close their account |
 | User deletes their project | Delete the sandbox. **Only on an explicit action**, never on a timer |
 | You ship a new stack | New users start from the new snapshot; offer existing users a "rebuild" that creates a fresh sandbox |
 

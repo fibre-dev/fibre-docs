@@ -312,7 +312,7 @@ curl -sS "${CDP/ws/http}/json/version"
 </Accordion>
 
 The links work for an hour. To choose a different duration, pass `{"ttl_sec": …}` (between 60 seconds and a day,
-but never longer than the sandbox's lifetime). You can ask for fresh links at any time.
+but never past the sandbox's lifetime, if it has one). You can ask for fresh links at any time.
 
 ## Watch it live
 

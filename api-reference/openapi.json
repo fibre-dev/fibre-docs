@@ -208,9 +208,16 @@
             "description": "When it was created."
           },
           "expires_at": {
-            "type": "string",
-            "format": "date-time",
-            "description": "When it will be deleted, unless extended."
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "When its lifetime ends and it is deleted; null when it has none (kept until deleted)"
           },
           "idle_timeout_sec": {
             "type": "integer",
@@ -448,7 +455,7 @@
           "expires_at": {
             "type": "string",
             "format": "date-time",
-            "description": "When it will be deleted, unless extended."
+            "description": "When its lifetime ends and it is deleted; `null` when it has none (kept until you delete it)."
           }
         },
         "required": [
@@ -635,7 +642,7 @@
                 "type": "null"
               }
             ],
-            "description": "When it will be deleted, unless extended."
+            "description": "When its lifetime ends and it is deleted; `null` when it has none (kept until you delete it)."
           },
           "scopes": {
             "type": "array",
@@ -1032,8 +1039,8 @@
                   "lifetime_sec": {
                     "type": "integer",
                     "minimum": 60,
-                    "maximum": 86400,
-                    "description": "Seconds until it is deleted, counted from now: 60 to 86400. 3600 unless set."
+                    "maximum": 315360000,
+                    "description": "Seconds until it is deleted automatically, counted from now: 60 up to 10 years. Left out, the sandbox is kept until you delete it; on PATCH, `null` removes it."
                   },
                   "idle_timeout_sec": {
                     "type": "integer",
@@ -1206,9 +1213,16 @@
                       "description": "When it was created."
                     },
                     "expires_at": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "When it will be deleted, unless extended."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When its lifetime ends and it is deleted; null when it has none (kept until deleted)"
                     },
                     "idle_timeout_sec": {
                       "type": "integer",
@@ -1284,7 +1298,7 @@
                         "expires_at": {
                           "type": "string",
                           "format": "date-time",
-                          "description": "When it will be deleted, unless extended."
+                          "description": "When its lifetime ends and it is deleted; `null` when it has none (kept until you delete it)."
                         }
                       },
                       "required": [
@@ -1537,9 +1551,16 @@
                             "description": "When it was created."
                           },
                           "expires_at": {
-                            "type": "string",
-                            "format": "date-time",
-                            "description": "When it will be deleted, unless extended."
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "format": "date-time"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "When its lifetime ends and it is deleted; null when it has none (kept until deleted)"
                           },
                           "idle_timeout_sec": {
                             "type": "integer",
@@ -1735,9 +1756,16 @@
                       "description": "When it was created."
                     },
                     "expires_at": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "When it will be deleted, unless extended."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When its lifetime ends and it is deleted; null when it has none (kept until deleted)"
                     },
                     "idle_timeout_sec": {
                       "type": "integer",
@@ -1860,10 +1888,17 @@
                 "type": "object",
                 "properties": {
                   "lifetime_sec": {
-                    "type": "integer",
-                    "minimum": 60,
-                    "maximum": 86400,
-                    "description": "Seconds until it is deleted, counted from now: 60 to 86400. 3600 unless set."
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 60,
+                        "maximum": 315360000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Seconds until it is deleted automatically, counted from now: 60 up to 10 years. Left out, the sandbox is kept until you delete it; on PATCH, `null` removes it."
                   },
                   "idle_timeout_sec": {
                     "type": "integer",
@@ -1959,9 +1994,16 @@
                       "description": "When it was created."
                     },
                     "expires_at": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "When it will be deleted, unless extended."
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "format": "date-time"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "When its lifetime ends and it is deleted; null when it has none (kept until deleted)"
                     },
                     "idle_timeout_sec": {
                       "type": "integer",
@@ -2067,7 +2109,7 @@
             }
           }
         },
-        "description": "Change what can change while a sandbox lives: its lifetime (counted from now, up to a day per call), its idle timeout, and its labels (the whole set is replaced)."
+        "description": "Change what can change while a sandbox lives: its lifetime (counted from now, or `null` to remove it so the sandbox is kept until deleted), its idle timeout, and its labels (the whole set is replaced)."
       },
       "delete": {
         "tags": [
@@ -3890,7 +3932,7 @@
                     "type": "integer",
                     "minimum": 60,
                     "maximum": 86400,
-                    "description": "Seconds the links work: 60 to a day, never past the sandbox's lifetime. An hour unless set."
+                    "description": "Seconds the links work: 60 to a day, never past the sandbox's lifetime if it has one. An hour unless set."
                   }
                 },
                 "additionalProperties": false
@@ -3920,7 +3962,7 @@
                     "expires_at": {
                       "type": "string",
                       "format": "date-time",
-                      "description": "When it will be deleted, unless extended."
+                      "description": "When its lifetime ends and it is deleted; `null` when it has none (kept until you delete it)."
                     }
                   },
                   "required": [
@@ -4732,7 +4774,7 @@
                           "type": "null"
                         }
                       ],
-                      "description": "When it will be deleted, unless extended."
+                      "description": "When its lifetime ends and it is deleted; `null` when it has none (kept until you delete it)."
                     }
                   },
                   "required": [
@@ -4850,7 +4892,7 @@
                                 "type": "null"
                               }
                             ],
-                            "description": "When it will be deleted, unless extended."
+                            "description": "When its lifetime ends and it is deleted; `null` when it has none (kept until you delete it)."
                           },
                           "scopes": {
                             "type": "array",

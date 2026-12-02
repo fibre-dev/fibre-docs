@@ -386,9 +386,13 @@ Which value to choose depends on how the sandbox is used:
 
 ## Lifetime
 
-Sleeping is not the same as being deleted. A sandbox is deleted when its **lifetime** ends, whether it is asleep
-or awake at that moment. The lifetime is one hour unless you set it, and you can extend it as often as you like.
-Each new lifetime counts from the moment you set it:
+Sleeping is not the same as being deleted, and neither is time passing: **a sandbox is kept until you delete it**,
+asleep or awake. Fibre never deletes one on its own. While it exists, its saved state counts towards your
+[storage](/get-started/pricing#storage).
+
+If you want a sandbox to delete itself, give it a **lifetime**: from 60 seconds up to 10 years, when you create it
+or later. It is deleted when the lifetime ends, whether it is asleep or awake at that moment. Each new lifetime
+counts from the moment you set it:
 
 <CodeGroup>
 ```bash title="CLI" run
@@ -421,22 +425,54 @@ curl -sS -X PATCH "$FIBRE_API_URL/v1/sandboxes/$SBX" \
 ```
 </Accordion>
 
+To remove the lifetime, so the sandbox is kept until you delete it, send `null`:
+
+<CodeGroup>
+```bash title="CLI" run
+fibre update "$SBX" --no-lifetime   # kept until you delete it
+```
+
+```typescript title="TypeScript" run
+await sbx.update({ lifetime: null });
+console.log(sbx.expiresAt); // null
+```
+
+```python title="Python" run
+sbx.update(lifetime=None)
+print(sbx.expires_at)  # None
+```
+
+```bash title="curl" run
+curl -sS -X PATCH "$FIBRE_API_URL/v1/sandboxes/$SBX" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"lifetime_sec": null}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "id": "…",
+  "expires_at": null
+}
+```
+</Accordion>
+
 <Tip>
-For a workspace that should last as long as its user keeps using it, **extend the lifetime each time the user
-shows up**, a day at a time. The workspaces of users who never come back then expire on their own, and you never
-need to write a clean-up job.
+A workspace per user needs no lifetime: it sleeps while they are away and is there when they come back. If you
+would rather have Fibre delete the workspaces of users who never return, give each one a lifetime and **extend it
+each time the user shows up**.
 </Tip>
 
 ### When it is deleted
 
-When its lifetime ends, or when you delete it, a sandbox is gone for good: its running programs are stopped, and
+When you delete it, or when a lifetime you set ends, a sandbox is gone for good: its running programs are stopped, and
 its files, its memory and its address are deleted. This cannot be undone, and nothing is kept for you to restore.
 
-### Keep work for longer
+### Keep work after deleting it
 
-A sandbox is a place to do work, not a place to store it. To keep what it produced beyond its lifetime:
+A sandbox keeps its work for as long as you keep the sandbox. To keep what it produced after you delete it:
 
-- **Extend its lifetime** while it is still in use, a day at a time and as often as you like.
 - **Copy the results out** before it ends: read the files you need, or pack a folder and download it (see
   [files](/sandboxes/files)), or push code to its repository from inside the sandbox.
 - **Save it as a [snapshot](/setup/snapshots)** to start new sandboxes exactly as it is now, memory included, or

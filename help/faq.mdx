@@ -26,8 +26,8 @@ long-lived programs with `keep: true`; on `vm`, every process is kept. See [slee
 </Accordion>
 
 <Accordion title="How long can a sandbox live?">
-As long as you keep extending it. Its lifetime is up to a day per call, counted from now, and you can extend it any
-number of times.
+As long as you want: a sandbox is kept until you delete it, asleep while nothing happens in it. If you give it a
+lifetime, it is deleted when that ends; you can change or remove the lifetime at any time.
 </Accordion>
 
 <Accordion title="Can I run Docker inside a sandbox?">

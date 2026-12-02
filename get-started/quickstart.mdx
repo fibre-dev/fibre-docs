@@ -91,7 +91,7 @@ Here is what you get when you leave the other options out:
 | You get | |
 |---|---|
 | Image | Linux with a shell, Python, Node, git and a browser |
-| Lifetime | 600 seconds, as asked (1 hour if you leave it out) |
+| Lifetime | 600 seconds, as asked (without one, it is kept until you delete it) |
 | Sleep | After 5 minutes with nothing happening |
 
 </Step>
@@ -182,8 +182,8 @@ curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer 
 ```
 </Accordion>
 
-If you forget to delete a sandbox, that is fine too: it is deleted automatically when its lifetime ends (here,
-after 600 seconds).
+If you forget to delete this one, it is deleted automatically when its lifetime ends, after 600 seconds. A sandbox
+without a lifetime is kept until you delete it.
 
 </Step>
 </Steps>

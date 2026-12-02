@@ -190,7 +190,7 @@ These are the most common ways to use a Docker sandbox:
 |---|---|
 | **Agent with real services** | Install the agent in the same sandbox; it runs `docker compose` itself and tests against the stack |
 | **Integration tests in CI** | Up, test, delete, from your [CI script](/use-cases/ci); a `large` size for heavy stacks |
-| **Per-developer dev environment** | One sandbox per developer, `idleTimeout` of an hour, lifetime extended daily: it sleeps overnight with everything up |
+| **Per-developer dev environment** | One sandbox per developer, `idleTimeout` of an hour, kept until you delete it: it sleeps overnight with everything up |
 | **Fast starts** | Bring the stack up once, then save the sandbox as a [snapshot](/setup/snapshots): copies start with every container already running |
 
 <Note>
