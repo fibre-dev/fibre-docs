@@ -78,12 +78,18 @@ commands you no longer need. See [when it sleeps](/sandboxes/sleep-and-wake#when
 **Fix:** create the sandbox with `needs: ["docker"]`, start `dockerd` (as the entrypoint, or in the background), and
 wait for `docker info` to succeed before using it. See [Docker and Compose](/use-cases/docker).
 
-## `429 sandbox_limit` or `org_limit`
+## `429 sandbox_limit`
 
-**Why:** your account runs as many sandboxes at once as its plan allows.
+**Why:** your account keeps as many sandboxes as its plan allows. Sleeping sandboxes count too.
 
 **Fix:** delete sandboxes you no longer need (`Sandbox.list({ labels })` finds them), or move to a larger plan. See
 [limits](/production/errors-and-limits#limits).
+
+## `429 org_limit`
+
+**Why:** your sandboxes already use as much of the capacity that could run this one as one account may.
+
+**Fix:** stop or delete sandboxes you no longer need, or ask for a smaller size.
 
 ## Still stuck?
 

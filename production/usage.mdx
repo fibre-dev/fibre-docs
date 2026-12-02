@@ -113,12 +113,12 @@ fibre usage --json | jq '.account | {plan, limits, storage}'
 
 ```typescript title="TypeScript" run
 const account = await fibre.json<any>("GET", "/v1/billing/account");
-console.log(account.plan, account.limits, account.storage); // tier_20 { concurrent_sandboxes: 100, … } { gb: …, included_gb: 20 }
+console.log(account.plan, account.limits, account.storage); // tier_20 { sandboxes: 100, … } { gb: …, included_gb: 20 }
 ```
 
 ```python title="Python" run
 account = fibre.json("GET", "/v1/billing/account")
-print(account["plan"], account["limits"], account["storage"])  # tier_20 {'concurrent_sandboxes': 100, …} {'gb': …, 'included_gb': 20}
+print(account["plan"], account["limits"], account["storage"])  # tier_20 {'sandboxes': 100, …} {'gb': …, 'included_gb': 20}
 ```
 
 ```bash title="curl" run
@@ -136,12 +136,13 @@ curl -sS "$FIBRE_API_URL/v1/billing/account" -H "Authorization: Bearer $FIBRE_AP
   "available_usd": "…",
   "auto_topup": "…",
   "limits": {
-    "concurrent_sandboxes": "…",
+    "sandboxes": "…",
     "wakes_per_day": "…",
     "above_limits": "…"
   },
   "usage_today": {
-    "concurrent": "…",
+    "sandboxes": "…",
+    "awake": "…",
     "wakes_today": "…",
     "paid_wakes_today": "…"
   },
@@ -162,8 +163,8 @@ Here is what each part of the answer means:
 | `wallet_usd` | Your prepaid balance, used once credit runs out |
 | `available_usd` | What you can spend now: credit plus balance |
 | `auto_topup` | Whether the balance refills itself, when (`threshold_usd`) and by how much (`amount_usd`) |
-| `limits` | Sandboxes at once and starts per day on your plan, and the price above them |
-| `usage_today` | How close you are to those limits today |
+| `limits` | Sandboxes kept and starts and wakes per day on your plan, and the price above them |
+| `usage_today` | Sandboxes kept and awake now, and starts and wakes today: how close you are to those limits |
 | `storage` | Saved state and snapshots, against your included 20 GB |
 
 ## Breakdown and ledger

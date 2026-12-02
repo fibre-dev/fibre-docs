@@ -178,7 +178,7 @@
           },
           "disk_gb": {
             "type": "integer",
-            "description": "Writable disk: small 10, default 20, large 40, xlarge 80"
+            "description": "Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80"
           },
           "runtime": {
             "type": "string",
@@ -502,7 +502,7 @@
           },
           "size": {
             "type": "integer",
-            "description": "`small`, `default`, `large` or `xlarge`."
+            "description": "`xsmall`, `small`, `medium`, `large` or `xlarge`; `small` if left out."
           },
           "mode": {
             "type": "string",
@@ -928,8 +928,9 @@
                 "per_month": {
                   "type": "number"
                 },
-                "concurrent_sandboxes": {
-                  "type": "integer"
+                "sandboxes": {
+                  "type": "integer",
+                  "description": "Sandboxes kept, awake or asleep"
                 },
                 "wakes_per_day": {
                   "type": "integer"
@@ -937,7 +938,7 @@
               },
               "required": [
                 "per_month",
-                "concurrent_sandboxes",
+                "sandboxes",
                 "wakes_per_day"
               ],
               "additionalProperties": true
@@ -997,12 +998,13 @@
                   "size": {
                     "type": "string",
                     "enum": [
+                      "xsmall",
                       "small",
-                      "default",
+                      "medium",
                       "large",
                       "xlarge"
                     ],
-                    "description": "`small`, `default`, `large` or `xlarge`."
+                    "description": "`xsmall`, `small`, `medium`, `large` or `xlarge`; `small` if left out."
                   },
                   "cpu_cores": {
                     "type": "number",
@@ -1183,7 +1185,7 @@
                     },
                     "disk_gb": {
                       "type": "integer",
-                      "description": "Writable disk: small 10, default 20, large 40, xlarge 80"
+                      "description": "Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80"
                     },
                     "runtime": {
                       "type": "string",
@@ -1404,7 +1406,7 @@
             }
           },
           "429": {
-            "description": "`sandbox_limit`: The organization has as many live sandboxes as allowed: delete some first; `org_limit`: The organization runs as many sandboxes at once as its plan allows",
+            "description": "`sandbox_limit`: The organization keeps as many sandboxes as its plan allows, awake or asleep: delete some first; `org_limit`: The organization already uses as much of the machines that could run this sandbox as one organization may: stop some first",
             "content": {
               "application/json": {
                 "schema": {
@@ -1521,7 +1523,7 @@
                           },
                           "disk_gb": {
                             "type": "integer",
-                            "description": "Writable disk: small 10, default 20, large 40, xlarge 80"
+                            "description": "Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80"
                           },
                           "runtime": {
                             "type": "string",
@@ -1726,7 +1728,7 @@
                     },
                     "disk_gb": {
                       "type": "integer",
-                      "description": "Writable disk: small 10, default 20, large 40, xlarge 80"
+                      "description": "Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80"
                     },
                     "runtime": {
                       "type": "string",
@@ -1964,7 +1966,7 @@
                     },
                     "disk_gb": {
                       "type": "integer",
-                      "description": "Writable disk: small 10, default 20, large 40, xlarge 80"
+                      "description": "Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80"
                     },
                     "runtime": {
                       "type": "string",
@@ -3387,7 +3389,7 @@
                           },
                           "size": {
                             "type": "integer",
-                            "description": "`small`, `default`, `large` or `xlarge`."
+                            "description": "`xsmall`, `small`, `medium`, `large` or `xlarge`; `small` if left out."
                           },
                           "mode": {
                             "type": "string",
@@ -3623,7 +3625,7 @@
                     },
                     "size": {
                       "type": "integer",
-                      "description": "`small`, `default`, `large` or `xlarge`."
+                      "description": "`xsmall`, `small`, `medium`, `large` or `xlarge`; `small` if left out."
                     },
                     "mode": {
                       "type": "string",
@@ -3822,7 +3824,7 @@
                     },
                     "size": {
                       "type": "integer",
-                      "description": "`small`, `default`, `large` or `xlarge`."
+                      "description": "`xsmall`, `small`, `medium`, `large` or `xlarge`; `small` if left out."
                     },
                     "sha256": {
                       "type": "string",
@@ -6572,8 +6574,9 @@
                           "per_month": {
                             "type": "number"
                           },
-                          "concurrent_sandboxes": {
-                            "type": "integer"
+                          "sandboxes": {
+                            "type": "integer",
+                            "description": "Sandboxes kept, awake or asleep"
                           },
                           "wakes_per_day": {
                             "type": "integer"
@@ -6581,7 +6584,7 @@
                         },
                         "required": [
                           "per_month",
-                          "concurrent_sandboxes",
+                          "sandboxes",
                           "wakes_per_day"
                         ],
                         "additionalProperties": true

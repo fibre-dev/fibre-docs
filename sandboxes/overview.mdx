@@ -170,7 +170,7 @@ it is shown in brackets.
 | Option | Default | What it does |
 |---|---|---|
 | `image` | Fibre's default image | The filesystem it starts from: a public image (`python:3.12-slim`), one you [built or saved](/setup/images) |
-| `size` | | `small`, `default`, `large` or `xlarge`. See [pricing](/get-started/pricing#sizes-and-prices) |
+| `size` | `small` | `xsmall`, `small`, `medium`, `large` or `xlarge`. See [pricing](/get-started/pricing#sizes-and-prices) |
 | `cpu_cores`, `memory_mb` | | An exact amount instead of a size: 0.25 to 16 cores, 256 MB to 32 GB. Billed as the smallest size that covers both |
 | `runtime` | `standard` | `standard` or `vm`. Leave it out and Fibre picks from `needs`. See [runtimes](/sandboxes/runtimes) |
 | `needs` | | What it must be able to do: `docker`, `fuse`, `cgroups`, `loop`, `iptables` (these pick `vm`), `browser`, `desktop` (started for you) |
@@ -422,7 +422,8 @@ Every error has a message, a stable `code`, and a `request_id`.
 | 404 | `image_not_found`, `snapshot_not_found` | No such image or snapshot |
 | 404 | `sandbox_not_found` | No sandbox with that ID: deleted, expired, or never yours |
 | 422 | `idempotency_key_reused` | That key was used with a different request |
-| 429 | `sandbox_limit`, `org_limit` | As many sandboxes as your plan allows: delete some, or upgrade |
+| 429 | `sandbox_limit` | You keep as many sandboxes as your plan allows, awake or asleep: delete some, or upgrade |
+| 429 | `org_limit` | Your sandboxes use as much capacity as one account may: stop or delete some |
 | 503 | `create_failed`, `no_capacity` | Nothing was left behind: **retry** (with the same `Idempotency-Key`) |
 
 ## Related

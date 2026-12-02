@@ -89,7 +89,7 @@ Path("project/test_slugify.py").write_text("\n".join([
 <CodeGroup>
 ```bash title="CLI" run
 RUN_ID=${GITHUB_RUN_ID:-local}
-SBX=$(fibre create --size default --lifetime 1h --label ci=tests --label run=$RUN_ID --json | jq -r .id)
+SBX=$(fibre create --size medium --lifetime 1h --label ci=tests --label run=$RUN_ID --json | jq -r .id)
 
 # send the project folder, then run the tests: their output streams into this job's log as it is written
 fibre cp project "$SBX:/work/app"
@@ -103,7 +103,7 @@ import { execFileSync } from "node:child_process";
 import { Sandbox } from "@fibre-dev/sdk";
 
 const runId = process.env.GITHUB_RUN_ID ?? "local";
-const sbx = await Sandbox.create({ size: "default", lifetime: 3600, labels: { ci: "tests", run: runId } });
+const sbx = await Sandbox.create({ size: "medium", lifetime: 3600, labels: { ci: "tests", run: runId } });
 
 // send the project as one archive, unpack it inside
 await sbx.files.write("/work/project.tgz", execFileSync("tar", ["-C", "project", "-czf", "-", "."]));
@@ -125,7 +125,7 @@ import sys
 from fibre import Sandbox
 
 run_id = os.environ.get("GITHUB_RUN_ID", "local")
-sbx = Sandbox.create(size="default", lifetime=3600, labels={"ci": "tests", "run": run_id})
+sbx = Sandbox.create(size="medium", lifetime=3600, labels={"ci": "tests", "run": run_id})
 
 # send the project as one archive, unpack it inside
 sbx.files.write("/work/project.tgz", subprocess.run(["tar", "-C", "project", "-czf", "-", "."], capture_output=True, check=True).stdout)

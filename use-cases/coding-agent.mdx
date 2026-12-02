@@ -28,7 +28,7 @@ but a test says it should return `0`. Follow the steps to have Claude Code fix i
 
 <CodeGroup>
 ```bash title="CLI" run
-SBX=$(fibre create --size default --lifetime 2h --idle-timeout 10m --label agent=fix-average --json | jq -r .id)
+SBX=$(fibre create --size medium --lifetime 2h --idle-timeout 10m --label agent=fix-average --json | jq -r .id)
 
 # in your project: fibre exec "$SBX" -- git clone https://github.com/you/your-repo /work/repo
 printf 'def average(xs):\n    return sum(xs) / len(xs)\n' | fibre exec "$SBX" -i -- sh -c 'mkdir -p /work/repo && cat > /work/repo/stats.py'
@@ -48,7 +48,7 @@ fibre exec "$SBX" --cwd /work/repo -- "git init -q && git add . && git -c user.n
 ```typescript title="TypeScript" run
 import { Sandbox } from "@fibre-dev/sdk";
 
-const sbx = await Sandbox.create({ size: "default", lifetime: 7200, idleTimeout: 600, labels: { agent: "fix-average" } });
+const sbx = await Sandbox.create({ size: "medium", lifetime: 7200, idleTimeout: 600, labels: { agent: "fix-average" } });
 
 // in your project: git clone https://github.com/you/your-repo /work/repo
 await sbx.files.write("/work/repo/stats.py", "def average(xs):\n    return sum(xs) / len(xs)\n");
@@ -68,7 +68,7 @@ await sbx.run("cd /work/repo && git init -q && git add . && git -c user.name=dev
 ```python title="Python" run
 from fibre import Sandbox
 
-sbx = Sandbox.create(size="default", lifetime=7200, idle_timeout=600, labels={"agent": "fix-average"})
+sbx = Sandbox.create(size="medium", lifetime=7200, idle_timeout=600, labels={"agent": "fix-average"})
 
 # in your project: git clone https://github.com/you/your-repo /work/repo
 sbx.files.write("/work/repo/stats.py", "def average(xs):\n    return sum(xs) / len(xs)\n")

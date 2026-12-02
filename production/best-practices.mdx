@@ -80,9 +80,9 @@ the old one has been closed. See [connections to other services](/sandboxes/slee
 ## Fan out within your limits
 
 Many sandboxes can run at the same time, which is what makes evals, test sharding and parallel agents fast. Your
-account has a limit on how many sandboxes can exist at once, and your plan includes a number of them running at
-once. When you start a large batch, start it in waves or through a queue, and handle `sandbox_limit` by waiting and
-trying again. See [parallel work](/use-cases/parallel) and
+plan sets how many sandboxes you can keep, awake or asleep. When you start a large batch, delete each sandbox when
+its task is done, start the batch in waves or through a queue, and handle `sandbox_limit` by waiting for earlier
+tasks to finish and trying again. See [parallel work](/use-cases/parallel) and
 [errors, retries and limits](/production/errors-and-limits).
 
 ## Keep results somewhere that outlives the sandbox

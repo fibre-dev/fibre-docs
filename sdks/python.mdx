@@ -263,7 +263,7 @@ retries temporary failures and raises typed errors:
 ```python title="Python" run
 fibre = Fibre()
 pricing = fibre.json("GET", "/v1/pricing")
-print(pricing["sizes"]["default"]["per_hour"])  # 0.03
+print(pricing["sizes"]["medium"]["per_hour"])  # 0.03
 ```
 
 Pass the body as `json=`, the query as `params=` and raw bytes as `content=`. `fibre.request()` gives you the raw

@@ -32,7 +32,7 @@ const sbx = await Sandbox.create({
   image: "docker:27-dind",
   needs: ["docker"],
   entrypoint: ["sh", "-c", "dind dockerd > /var/log/dockerd.log 2>&1"],
-  size: "default",
+  size: "medium",
   lifetime: 1800,
   labels: { docs: "compose" },
 });
@@ -47,7 +47,7 @@ sbx = Sandbox.create(
     image="docker:27-dind",
     needs=["docker"],
     entrypoint=["sh", "-c", "dind dockerd > /var/log/dockerd.log 2>&1"],
-    size="default",
+    size="medium",
     lifetime=1800,
     labels={"docs": "compose"},
 )

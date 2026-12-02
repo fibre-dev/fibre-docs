@@ -43,7 +43,7 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | Code | Status | Meaning |
 |---|---|---|
 | `sandbox_not_found` | 404 | No sandbox with this id in the organization |
-| `sandbox_limit` | 429 | The organization has as many live sandboxes as allowed: delete some first |
+| `sandbox_limit` | 429 | The organization keeps as many sandboxes as its plan allows, awake or asleep: delete some first |
 | `size_too_large` | 400 | The requested CPU and memory are larger than the largest size |
 | `needs_vm` | 400 | A listed need (`docker`, `fuse`, …) runs only on runtime `vm`, but the runtime is `standard` |
 | `init_needs_vm` | 400 | `init` (systemd as PID 1) runs only on runtime `vm` |
@@ -116,7 +116,7 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | `payment_required` | 402 | Out of credit: add funds or turn on auto top-up |
 | `subscription_required` | 402 | Choose a plan or start the trial to run sandboxes |
 | `trial_limit` | 402 | The trial does not allow this: choose a plan |
-| `org_limit` | 429 | The organization runs as many sandboxes at once as its plan allows |
+| `org_limit` | 429 | The organization already uses as much of the machines that could run this sandbox as one organization may: stop some first |
 
 ## Webhooks
 

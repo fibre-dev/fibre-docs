@@ -21,7 +21,7 @@ There are three common ways to give users sandboxes. The first one suits almost 
 | Pattern | How it works | A user costs, per month | Use it when |
 |---|---|---|---|
 | **Sleep between turns** (Fibre's default) | One sandbox per user. It sleeps a few minutes after the last action and wakes on the next | **Only their active minutes**: 20 hours of use on `default` is **$0.60** | Almost always |
-| Always on | `idle_timeout_sec: 0`. Never sleeps | 730 hours on `default`: **$21.90** | Bots, workers, apps that must answer in milliseconds |
+| Always on | `idle_timeout_sec: 0`. Never sleeps | 730 hours on `medium`: **$21.90** | Bots, workers, apps that must answer in milliseconds |
 | One sandbox per task | A fresh copy of a snapshot per request, deleted after | Each task's seconds | Stateless jobs: code execution, file conversion |
 
 **With sleep, inactive users cost nothing for compute.** You do not need to write any code to stop and start
@@ -174,7 +174,7 @@ first.delete()
 
 ## What it costs, worked through
 
-Here is an example with real numbers: 1,000 users on the `default` size, each active for 30 minutes a day, on 20
+Here is an example with real numbers: 1,000 users on the `medium` size, each active for 30 minutes a day, on 20
 days a month.
 
 | | |

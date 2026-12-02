@@ -15,8 +15,9 @@ per hour while they are awake:
 
 | Size | vCPU | Memory | Disk | Per awake hour | Good for |
 |---|---|---|---|---|---|
-| `small` | 2 | 4 GB | 10 GB | $0.015 | Scripts, a code interpreter, most single agents |
-| `default` | 4 | 8 GB | 20 GB | $0.030 | A coding agent on a real repo, a dev server, a browser |
+| `xsmall` | 1 | 2 GB | 10 GB | $0.0075 | An agent framework's tool calls, bots and webhooks, a small code interpreter |
+| `small` (the default) | 2 | 4 GB | 10 GB | $0.015 | Scripts, a code interpreter, most single agents |
+| `medium` | 4 | 8 GB | 20 GB | $0.030 | A coding agent on a real repo, a dev server, a browser |
 | `large` | 8 | 16 GB | 40 GB | $0.060 | Builds, test suites, Docker Compose stacks |
 | `xlarge` | 16 | 32 GB | 80 GB | $0.165 | Heavy compiles, data work, many containers |
 
@@ -25,14 +26,14 @@ the same. To choose a size, pass it when you create the sandbox, then check what
 
 <CodeGroup>
 ```bash title="CLI" run
-SBX=$(fibre create --size default --lifetime 10m --label docs=sizes --json | jq -r .id)
+SBX=$(fibre create --size medium --lifetime 10m --label docs=sizes --json | jq -r .id)
 fibre exec "$SBX" -- 'nproc && free -g && df -h /'   # 4 cores, 8 GB of memory, a 20 GB disk
 ```
 
 ```typescript title="TypeScript" run
 import { Sandbox } from "@fibre-dev/sdk";
 
-const sbx = await Sandbox.create({ size: "default", lifetime: 600, labels: { docs: "sizes" } });
+const sbx = await Sandbox.create({ size: "medium", lifetime: 600, labels: { docs: "sizes" } });
 const cpu = await sbx.run("nproc && free -g | awk '/Mem:/ {print $2 \" GB\"}' && df -h / | awk 'NR==2 {print $2}'");
 console.log(cpu.stdout); // 4 · 8 GB · 20G
 ```
@@ -40,7 +41,7 @@ console.log(cpu.stdout); // 4 · 8 GB · 20G
 ```python title="Python" run
 from fibre import Sandbox
 
-sbx = Sandbox.create(size="default", lifetime=600, labels={"docs": "sizes"})
+sbx = Sandbox.create(size="medium", lifetime=600, labels={"docs": "sizes"})
 cpu = sbx.run("nproc && free -g | awk '/Mem:/ {print $2 \" GB\"}' && df -h / | awk 'NR==2 {print $2}'")
 print(cpu.stdout)  # 4 · 8 GB · 20G
 ```
@@ -48,7 +49,7 @@ print(cpu.stdout)  # 4 · 8 GB · 20G
 ```bash title="curl" run capture=SBX=.id
 curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
   -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
-  -d '{"size": "default", "lifetime_sec": 600, "labels": {"docs": "sizes"}}'
+  -d '{"size": "medium", "lifetime_sec": 600, "labels": {"docs": "sizes"}}'
 ```
 </CodeGroup>
 
@@ -74,7 +75,7 @@ up.
 
 If none of the sizes fits, you can ask for an exact amount instead: `cpu_cores` (from 0.25 to 16) and `memory_mb`
 (from 256 to 32768). The sandbox is then billed as the smallest size that covers both. For example, 3 cores and
-6 GB is billed as `default`.
+6 GB is billed as `medium`.
 
 ## What the default image has
 

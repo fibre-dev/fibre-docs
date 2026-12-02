@@ -17,8 +17,9 @@ choose the size when you create the sandbox.
 
 | Size | vCPU | Memory | Disk | Per awake hour |
 |---|---|---|---|---|
-| `small` | 2 | 4 GB | 10 GB | $0.015 |
-| `default` | 4 | 8 GB | 20 GB | $0.030 |
+| `xsmall` | 1 | 2 GB | 10 GB | $0.0075 |
+| `small` (the default) | 2 | 4 GB | 10 GB | $0.015 |
+| `medium` | 4 | 8 GB | 20 GB | $0.030 |
 | `large` | 8 | 16 GB | 40 GB | $0.060 |
 | `xlarge` | 16 | 32 GB | 80 GB | $0.165 |
 
@@ -26,7 +27,7 @@ Both [runtimes](/sandboxes/runtimes), `standard` and `vm`, cost the same for a g
 included in the price.
 
 <Card title="What a month costs" icon="calculator">
-Say a `default` sandbox is awake 3 hours a day for a 30-day month. That is 90 awake hours, and 90 × $0.030 =
+Say a `medium` sandbox is awake 3 hours a day for a 30-day month. That is 90 awake hours, and 90 × $0.030 =
 **$2.70**. For the other 21 hours of each day it is asleep and costs nothing for compute.
 </Card>
 
@@ -38,26 +39,28 @@ includes **20 GB**, and storage beyond that costs **$0.10 per GB per month**.
 
 ## Plans
 
-A plan sets how many sandboxes you can run at once and how many you can start each day. **The plan's price comes
+A plan sets how many sandboxes you can keep, awake or asleep, and how many you can start or wake each day. **The plan's price comes
 back to you as credit**, which pays for awake time and storage. Credit you do not use rolls over for up to 3
 months.
 
-| Per month | Credit | Sandboxes at once | Starts and wakes a day |
+| Per month | Credit | Sandboxes kept | Starts and wakes a day |
 |---|---|---|---|
 | $20 | $20 | 100 | 200 |
 | $100 | $100 | 300 | 840 |
 | $500 | $500 | 1,000 | 1,680 |
 | $2,000 | $2,000 | 2,000 | 2,400 |
 
-- If you go above your plan's numbers, your sandboxes still start straight away. They are never queued. Each start
-  above the limit costs **$0.03**.
+- **Sandboxes kept** counts every sandbox you have, awake or asleep. When you reach it, creating another is refused
+  (`429 sandbox_limit`) until you delete one or move to a larger plan.
+- Starts and wakes above the daily number still happen straight away. They are never queued. Each one above the
+  number costs **$0.03**.
 - Awake time beyond your credit is paid from a prepaid balance. You can turn on automatic top-up so the balance
   never runs out.
 
 ## Free trial
 
 The free trial lasts 7 days and includes $20 of awake time. A card is needed to start it. During the trial you can
-run up to 2 sandboxes at once, use the `small` and `default` sizes, and start up to 100 sandboxes a day.
+keep up to 2 sandboxes, use the `xsmall`, `small` and `medium` sizes, and start up to 100 sandboxes a day.
 
 ## Limits
 

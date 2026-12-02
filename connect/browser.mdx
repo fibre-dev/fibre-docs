@@ -28,25 +28,25 @@ example opens Hacker News, reads the five top stories, and takes a screenshot of
 
 <CodeGroup>
 ```bash title="CLI" run
-SBX=$(fibre create --size default --lifetime 15m --label docs=browser --json | jq -r .id)
+SBX=$(fibre create --size medium --lifetime 15m --label docs=browser --json | jq -r .id)
 ```
 
 ```typescript title="TypeScript" run
 import { Sandbox } from "@fibre-dev/sdk";
 
-const sbx = await Sandbox.create({ size: "default", lifetime: 900, labels: { docs: "browser" } });
+const sbx = await Sandbox.create({ size: "medium", lifetime: 900, labels: { docs: "browser" } });
 ```
 
 ```python title="Python" run
 from fibre import Sandbox
 
-sbx = Sandbox.create(size="default", lifetime=900, labels={"docs": "browser"})
+sbx = Sandbox.create(size="medium", lifetime=900, labels={"docs": "browser"})
 ```
 
 ```bash title="curl" run capture=SBX=.id
 curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
   -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
-  -d '{"size": "default", "lifetime_sec": 900, "labels": {"docs": "browser"}}'
+  -d '{"size": "medium", "lifetime_sec": 900, "labels": {"docs": "browser"}}'
 ```
 </CodeGroup>
 
