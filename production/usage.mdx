@@ -242,6 +242,21 @@ ones are refused** with `402 payment_required` until money arrives. Nothing is d
 depend on, turn on automatic top-up.
 </Warning>
 
+## Emails we send
+
+Fibre emails **your account's owners** only when something needs a person:
+
+| Email | When |
+|---|---|
+| Your account is paused, and then running again | Credit and balance ran out, and later money arrived |
+| Your automatic top-up was declined | The saved card was declined (at most one email a day) |
+| Your sandbox was stopped | Its network traffic broke the [acceptable use policy](https://fibre.dev/acceptable-use/) |
+| A new API key was created | Someone made a key that is not limited to one sandbox |
+
+Receipts, failed plan payments and card reminders come from our payment provider. Everything that happens to a
+sandbox (started, asleep, woken, crashed, deleted) is a [webhook](/production/webhooks), not an email: your code
+gets it the moment it happens.
+
 ## Related
 
 <CardGroup cols={2}>
