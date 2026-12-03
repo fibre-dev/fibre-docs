@@ -30,7 +30,7 @@ MCP (Model Context Protocol) is a standard way for an AI agent to use outside to
 at this address:
 
 ```text
-https://fibre.mintlify.site/mcp
+https://docs.fibre.dev/mcp
 ```
 
 Once your agent is connected to it, the agent gets two tools: one that **searches the docs**, and one that **reads
@@ -40,11 +40,11 @@ To add it, run the command for your agent:
 
 <CodeGroup>
 ```bash title="Claude Code" norun reason="adds the server to your own agent"
-claude mcp add --transport http fibre-docs https://fibre.mintlify.site/mcp
+claude mcp add --transport http fibre-docs https://docs.fibre.dev/mcp
 ```
 
 ```bash title="Codex" norun reason="adds the server to your own agent"
-codex mcp add fibre-docs --url https://fibre.mintlify.site/mcp
+codex mcp add fibre-docs --url https://docs.fibre.dev/mcp
 ```
 </CodeGroup>
 
@@ -55,7 +55,7 @@ docs and choose **Connect to Cursor** or **Connect to VS Code**. For any other a
 You can check that the server answers with a single request. It lists the two tools:
 
 ```bash title="curl" run
-curl -sS -X POST https://fibre.mintlify.site/mcp \
+curl -sS -X POST https://docs.fibre.dev/mcp \
   -H "Content-Type: application/json" -H "Accept: application/json, text/event-stream" \
   -d '{"jsonrpc": "2.0", "id": 1, "method": "tools/list"}'
 ```
@@ -71,13 +71,13 @@ search_fibre
 `llms.txt` is a convention for giving language models a map of a documentation site. These docs publish two
 versions:
 
-- **[`/llms.txt`](https://fibre.mintlify.site/llms.txt)** lists every page with a one-line description. Give this
+- **[`/llms.txt`](https://docs.fibre.dev/llms.txt)** lists every page with a one-line description. Give this
   to your agent first, so it knows what exists and can fetch the pages it needs.
-- **[`/llms-full.txt`](https://fibre.mintlify.site/llms-full.txt)** contains all of the docs in one file. It is
+- **[`/llms-full.txt`](https://docs.fibre.dev/llms-full.txt)** contains all of the docs in one file. It is
   useful when your agent cannot fetch pages one by one.
 
 Every page is also available as plain Markdown. Add `.md` to the end of its address, for example
-[`/get-started/quickstart.md`](https://fibre.mintlify.site/get-started/quickstart.md).
+[`/get-started/quickstart.md`](https://docs.fibre.dev/get-started/quickstart.md).
 
 ## Copy a single page
 
@@ -91,7 +91,7 @@ If you would like a starting point, paste this prompt into your agent and then d
 after it. It tells the agent where to read and asks it to clean up after itself:
 
 ```text
-Use Fibre to run code in an isolated sandbox. Read https://fibre.mintlify.site/llms.txt and the quickstart first.
+Use Fibre to run code in an isolated sandbox. Read https://docs.fibre.dev/llms.txt and the quickstart first.
 Use the TypeScript SDK (@fibre-dev/sdk) or the Python SDK (fibre-sdk); my API key is in FIBRE_API_KEY. Give every sandbox a lifetime and labels,
 delete it when the work is done, and show me each command's output.
 ```
