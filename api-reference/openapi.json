@@ -78,6 +78,7 @@
               "not_running",
               "command_required",
               "exec_failed",
+              "sandbox_unreachable",
               "engine_unreachable",
               "command_not_found",
               "path_required",
@@ -729,9 +730,6 @@
             "type": "string",
             "description": "Its current state."
           },
-          "enforced": {
-            "type": "boolean"
-          },
           "trial": {
             "type": "object",
             "properties": {
@@ -873,7 +871,6 @@
         "required": [
           "plan",
           "status",
-          "enforced",
           "trial",
           "period",
           "credit_usd",
@@ -1278,10 +1275,6 @@
                     "runtime_reason": {
                       "type": "string",
                       "description": "requested | snapshot | database | init:<init> | needs:<need> | default"
-                    },
-                    "host_port": {
-                      "type": "integer",
-                      "description": "Internal."
                     },
                     "snapshot": {
                       "type": "string",
@@ -6029,9 +6022,6 @@
                       "type": "string",
                       "description": "Its current state."
                     },
-                    "enforced": {
-                      "type": "boolean"
-                    },
                     "trial": {
                       "type": "object",
                       "properties": {
@@ -6173,7 +6163,6 @@
                   "required": [
                     "plan",
                     "status",
-                    "enforced",
                     "trial",
                     "period",
                     "credit_usd",

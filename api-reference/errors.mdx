@@ -61,6 +61,7 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | <span id="not_running">`not_running`</span> | 409 | The sandbox is asleep or not running |
 | <span id="command_required">`command_required`</span> | 400 | `command` must be a non-empty array of strings |
 | <span id="exec_failed">`exec_failed`</span> | 502 | The command could not be run in the sandbox |
+| <span id="sandbox_unreachable">`sandbox_unreachable`</span> | 502 | The sandbox did not answer at its address: its app is not listening on the exposed port, or it is starting |
 | <span id="exec_timeout">`exec_timeout`</span> | 504 | The command ran past exec's 30 s limit and was stopped: start long commands in the background |
 | <span id="engine_unreachable">`engine_unreachable`</span> | 502 | The sandbox's host did not answer: retry |
 

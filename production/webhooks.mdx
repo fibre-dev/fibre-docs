@@ -21,10 +21,11 @@ These are the events Fibre can send you:
 | Event | When | `data` |
 |---|---|---|
 | `sandbox.ready` | A sandbox started, **or woke from sleep** | `name` (its ID), `restored` (`true` after a wake) |
-| `sandbox.stopped` | It went to sleep | `name`, `reason` (`idle` when it slept on its own) |
+| `sandbox.stopped` | It went to sleep | `name`, `reason`: `idle` (it slept on its own), `requested` (you stopped it), `capacity` (Fibre put it to sleep to make room; the next request wakes it), `abuse` (see `sandbox.flagged`) |
 | `sandbox.crashed` | Its main program died, or it ran out of disk | `name`, `reason` |
 | `sandbox.deleted` | It was deleted, or its lifetime ended | `name`, `reason` |
-| `build.succeeded` | An image build finished | `build_id`, `image` |
+| `sandbox.flagged` | Its network traffic broke the [acceptable use policy](https://fibre.dev/acceptable-use/) and was blocked, or the sandbox was stopped | `name`, `reason` (`mining` or `scanning`), `detail` (what was seen, in words), `action` (`blocked` or `stopped`), `blocked_until` |
+| `build.succeeded` | An image build finished | `build_id`, `image` (`build/<build_id>`, to pass to a sandbox) |
 | `build.failed` | An image build failed | `build_id`, `error` |
 | `ping` | You asked for a test | `webhook_id` |
 
