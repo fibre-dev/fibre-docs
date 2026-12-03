@@ -222,7 +222,7 @@ retries temporary failures and throws typed errors:
 ```typescript title="TypeScript" run
 const fibre = new Fibre();
 const pricing = await fibre.json<{ sizes: Record<string, { per_hour: number }> }>("GET", "/v1/pricing");
-console.log(pricing.sizes.default.per_hour); // 0.03
+console.log(pricing.sizes.medium.per_hour); // 0.03
 ```
 
 `fibre.fetch()` gives you the raw `Response`, for streams and binary bodies.
