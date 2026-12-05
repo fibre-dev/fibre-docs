@@ -1,7 +1,7 @@
 ---
 title: "Usage and billing"
 icon: "receipt"
-description: "Know what your sandboxes cost while they run: spend today, this month and projected, what is awake right now, your plan's limits, credit and balance, and every charge in the ledger."
+description: "Know what your sandboxes cost while they run: spend today, this month and projected, what is awake right now, spend per sandbox and per label, your plan's limits, credit and balance, and every charge in the ledger."
 ---
 
 When you start sandboxes for every user and every task, your costs follow how much they are used. You will want to
@@ -14,7 +14,7 @@ need.
 | Spend today, this week, this month, projected | `GET /v1/billing/usage/summary` |
 | What is awake right now, and costing money | `GET /v1/billing/current` |
 | Plan, limits, credit, balance, storage | `GET /v1/billing/account` |
-| Spend broken down for a period | `GET /v1/billing/usage` |
+| Spend per sandbox, or per label, for a period | `GET /v1/billing/usage` |
 | Every charge and payment | `GET /v1/billing/ledger` |
 
 To call it, use an API key with the `billing.read` scope. A key from the dashboard has it already.
@@ -167,28 +167,84 @@ Here is what each part of the answer means:
 | `usage_today` | Sandboxes kept and awake now, and starts and wakes today: how close you are to those limits |
 | `storage` | Saved state and snapshots, against your included 20 GB |
 
-## Breakdown and ledger
+## Spend per sandbox and per label
 
-Two more calls give you the detail behind the totals:
+**`GET /v1/billing/usage`** adds up awake hours and cost for a period, one row per sandbox. It covers this month
+unless you pass `from` and `to`. A deleted sandbox keeps its row, marked `deleted`, so last week's spend still adds up.
 
-- **`GET /v1/billing/usage`** adds up awake hours and cost for a period. It covers this month unless you pass
-  `from` and `to`.
-- **`GET /v1/billing/ledger`** lists every charge and payment, newest first. Each entry shows how much was paid
-  from plan credit and how much from your balance.
+Most apps want spend per customer, per team or per task rather than per sandbox. Give your sandboxes a
+[label](/get-started/concepts#labels) when you create them, for example `labels: { customer: "acme" }`, then ask
+for **`group_by=label.<key>`** to get one row per value of that label. Add `label.<key>=<value>` to count only the
+sandboxes that have it.
 
 <CodeGroup>
 ```typescript title="TypeScript" run
 const usage = await fibre.json<any>("GET", "/v1/billing/usage");
-console.log(usage.total, usage.period); // { hours: …, cost: … } { from: '2026-11-01…', to: '…' }
+for (const s of usage.sandboxes) console.log(s.id, s.hours, s.cost); // sbx-… 1.5 0.02
 
+const byCustomer = await fibre.json<any>("GET", "/v1/billing/usage", { query: { group_by: "label.customer" } });
+for (const g of byCustomer.groups) console.log(g.value ?? "(no label)", g.cost); // acme 0.02
+```
+
+```python title="Python" run
+usage = fibre.json("GET", "/v1/billing/usage")
+for s in usage["sandboxes"]:
+    print(s["id"], s["hours"], s["cost"])  # sbx-… 1.5 0.02
+
+by_customer = fibre.json("GET", "/v1/billing/usage", params={"group_by": "label.customer"})
+for g in by_customer["groups"]:
+    print(g["value"] or "(no label)", g["cost"])  # acme 0.02
+```
+
+```bash title="curl" run
+curl -sS "$FIBRE_API_URL/v1/billing/usage?group_by=label.customer" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "group_by": "label.customer",
+  "groups": "…",
+  "total": {
+    "hours": "…",
+    "cost": "…"
+  },
+  "period": {
+    "from": "…",
+    "to": "…"
+  }
+}
+```
+
+Without `group_by`, each row is a sandbox:
+
+```json title="sandboxes"
+{
+  "sandboxes": [
+    { "id": "sbx-3f9a1c2b7d", "labels": { "customer": "acme" }, "deleted": false, "hours": 1.5, "cost": 0.02 }
+  ],
+  "total": { "hours": 1.5, "cost": 0.02 },
+  "period": { "from": "2026-12-01T00:00:00.000Z", "to": "2026-12-04T18:00:00.000Z" }
+}
+```
+</Accordion>
+
+A row with `"value": null` adds up the sandboxes without that label. A changed label counts from the sandbox's
+current awake period on; what it spent in earlier awake periods stays under its old labels.
+
+## Every charge: the ledger
+
+**`GET /v1/billing/ledger`** lists every charge and payment, newest first. Each entry shows how much was paid from
+plan credit and how much from your balance.
+
+<CodeGroup>
+```typescript title="TypeScript" run
 const { entries } = await fibre.json<{ entries: any[] }>("GET", "/v1/billing/ledger", { query: { limit: 5 } });
 for (const e of entries) console.log(e.at, e.kind, e.amount_usd);
 ```
 
 ```python title="Python" run
-usage = fibre.json("GET", "/v1/billing/usage")
-print(usage["total"], usage["period"])  # {'hours': …, 'cost': …} {'from': '2026-11-01…', 'to': '…'}
-
 for e in fibre.json("GET", "/v1/billing/ledger", params={"limit": 5})["entries"]:
     print(e["at"], e["kind"], e["amount_usd"])
 ```

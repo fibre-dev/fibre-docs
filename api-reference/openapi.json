@@ -5832,9 +5832,59 @@
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "properties": {},
+                        "properties": {
+                          "sandbox_id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The sandbox's ID."
+                          },
+                          "labels": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Its labels."
+                          },
+                          "cpu_cores": {
+                            "type": "number",
+                            "description": "vCPUs."
+                          },
+                          "memory_mb": {
+                            "type": "integer",
+                            "description": "Memory, in MB."
+                          },
+                          "rate_per_second": {
+                            "type": "number",
+                            "description": "What it costs per second awake, in US dollars."
+                          },
+                          "started_at": {
+                            "type": "string",
+                            "description": "When it woke."
+                          },
+                          "seconds_elapsed": {
+                            "type": "integer",
+                            "description": "Seconds awake so far."
+                          },
+                          "cost_so_far": {
+                            "type": "number",
+                            "description": "Cost so far, in US dollars."
+                          }
+                        },
+                        "required": [
+                          "sandbox_id",
+                          "labels",
+                          "cpu_cores",
+                          "memory_mb",
+                          "rate_per_second",
+                          "started_at",
+                          "seconds_elapsed",
+                          "cost_so_far"
+                        ],
                         "additionalProperties": true
-                      }
+                      },
+                      "description": "Every sandbox awake and being charged now."
                     }
                   },
                   "required": [
@@ -5871,7 +5921,7 @@
             "name": "from",
             "in": "query",
             "required": false,
-            "description": "date",
+            "description": "Start of the period (ISO 8601). The 1st of this month unless given.",
             "schema": {
               "type": "string"
             }
@@ -5880,7 +5930,25 @@
             "name": "to",
             "in": "query",
             "required": false,
-            "description": "date",
+            "description": "End of the period (ISO 8601). Now unless given.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "label.<key>",
+            "in": "query",
+            "required": false,
+            "description": "Only sandboxes with this label value, for example `label.team=search`. Give several to require all of them.",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "description": "`label.<key>`: one row per value of that label instead of one per sandbox, for example `group_by=label.team`.",
             "schema": {
               "type": "string"
             }
@@ -5889,7 +5957,7 @@
             "name": "project",
             "in": "query",
             "required": false,
-            "description": "slug",
+            "description": "A project's slug.",
             "schema": {
               "type": "string"
             }
@@ -5903,28 +5971,121 @@
                 "schema": {
                   "type": "object",
                   "properties": {
-                    "services": {
+                    "sandboxes": {
                       "type": "array",
                       "items": {
                         "type": "object",
-                        "properties": {},
+                        "properties": {
+                          "id": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The sandbox's ID. `null` for sandboxes deleted before December 4, 2026."
+                          },
+                          "labels": {
+                            "type": "object",
+                            "additionalProperties": {
+                              "type": "string"
+                            },
+                            "description": "Its labels."
+                          },
+                          "deleted": {
+                            "type": "boolean",
+                            "description": "Whether the sandbox has been deleted."
+                          },
+                          "hours": {
+                            "type": "number",
+                            "description": "Awake hours in the period."
+                          },
+                          "cost": {
+                            "type": "number",
+                            "description": "Cost in the period, in US dollars."
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "labels",
+                          "deleted",
+                          "hours",
+                          "cost"
+                        ],
                         "additionalProperties": true
                       },
-                      "description": "Awake hours and cost, per sandbox."
+                      "description": "Awake hours and cost, per sandbox (without `group_by`)."
+                    },
+                    "group_by": {
+                      "type": "string",
+                      "description": "The `group_by` you passed."
+                    },
+                    "groups": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "value": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The label's value. `null` for sandboxes without that label."
+                          },
+                          "hours": {
+                            "type": "number",
+                            "description": "Awake hours in the period."
+                          },
+                          "cost": {
+                            "type": "number",
+                            "description": "Cost in the period, in US dollars."
+                          }
+                        },
+                        "required": [
+                          "value",
+                          "hours",
+                          "cost"
+                        ],
+                        "additionalProperties": true
+                      },
+                      "description": "Awake hours and cost, per value of the label (with `group_by`)."
                     },
                     "total": {
                       "type": "object",
-                      "properties": {},
-                      "additionalProperties": true
+                      "properties": {
+                        "hours": {
+                          "type": "number",
+                          "description": "Awake hours in the period."
+                        },
+                        "cost": {
+                          "type": "number",
+                          "description": "Cost in the period, in US dollars."
+                        }
+                      },
+                      "required": [
+                        "hours",
+                        "cost"
+                      ],
+                      "additionalProperties": true,
+                      "description": "Awake hours and cost of everything that matched."
                     },
                     "period": {
                       "type": "object",
-                      "properties": {},
-                      "additionalProperties": true
+                      "properties": {
+                        "from": {
+                          "type": "string"
+                        },
+                        "to": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "from",
+                        "to"
+                      ],
+                      "additionalProperties": true,
+                      "description": "The period: `from` and `to`."
                     }
                   },
                   "required": [
-                    "services",
                     "total",
                     "period"
                   ],
@@ -5944,7 +6105,7 @@
             }
           }
         },
-        "description": "Awake hours and cost in a period, this month unless you pass `from` and `to`."
+        "description": "Awake hours and cost in a period (this month unless you pass `from` and `to`), per sandbox, or per value of a label with `group_by`."
       }
     },
     "/v1/billing/usage/summary": {
