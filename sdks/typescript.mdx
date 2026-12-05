@@ -76,7 +76,8 @@ const done = await build.wait();
 console.log(done.exitCode); // 0
 ```
 
-`chunk.stream` tells you whether a piece came from `stdout` or `stderr`. If the connection drops, `output()`
+`chunk.stream` tells you whether a piece came from `stdout` or `stderr`. `chunk.data` is text, and `chunk.raw` holds
+the exact bytes (a `Uint8Array`), for programs that write binary output. If the connection drops, `output()`
 reconnects and continues from where it left off.
 
 ## Run a server in the background
