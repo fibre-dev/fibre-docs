@@ -254,7 +254,8 @@ curl -sS -o /dev/null -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authoriza
   sandboxes from the same image start quickly.
 - **`"ready": "process"` tells Fibre the sandbox is ready as soon as it starts**, and Fibre keeps it running so
   you can run commands in it. That is what you want for a general-purpose image such as `python`, `node` or
-  `ubuntu`.
+  `ubuntu`. **Fibre's own process takes the place of the image's command**, so to run the image's program (a
+  worker, for example), pass it as `entrypoint`.
 - **The browser features need Chromium**, which the default image includes. A custom image without Chromium can
   still run code and commands, but not the [browser](/connect/browser).
 
