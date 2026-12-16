@@ -117,6 +117,8 @@ data anywhere else.
 
 A sandbox's [`url`](/connect/public-urls) is public: anyone who has the address can reach whatever the sandbox
 serves on its exposed port. Only serve what you mean to share, and add your own sign-in to anything private.
+Cookies your app sets in its responses stay on its sandbox's own address. For sign-in sessions, use
+[`__Host-` cookies](/connect/public-urls#cookies), which no other address can set or replace.
 
 ### Browser and desktop links
 

@@ -302,6 +302,25 @@ from it.
 If you do not want a sandbox reachable from the internet, simply do not run anything on its exposed port. When
 nothing is listening there, the address answers with an error and reaches nothing inside the sandbox.
 
+## Cookies
+
+**Each sandbox's cookies stay on its own address.** Fibre keeps every cookie your app sets in its responses on the
+sandbox's own address, even one set for a wider domain, so apps in other sandboxes never receive it.
+
+Every cookie your app sets reaches the browser, so frameworks that set several at once, such as a session and a
+CSRF token, work as they do anywhere else.
+
+For sign-in sessions, set the cookie from your server with `Secure`, `HttpOnly` and `SameSite=Lax`, and give it a
+name that starts with `__Host-`. Browsers then accept that cookie only from this exact address, over HTTPS, so no
+other address can set or replace it:
+
+```http title="response header"
+Set-Cookie: __Host-session=…; Path=/; Secure; HttpOnly; SameSite=Lax
+```
+
+Do not use cookies to share a sign-in between sandboxes: if two apps need the same signed-in user, pass a token
+between them instead.
+
 ## Good to know
 
 These details answer the questions that usually come up:
@@ -314,6 +333,7 @@ These details answer the questions that usually come up:
 | HTTPS | Always, with a valid certificate; your app speaks plain HTTP inside |
 | Sleeping sandbox | The first request wakes it and waits; requests arriving together share one wake |
 | Ready | With your own `image` or `entrypoint`, the create call answers once the port answers |
+| Cookies | Kept on the sandbox's own address; see [Cookies](#cookies) |
 
 <Tip>
 **Development servers** such as Vite, Next.js and webpack often listen only on `localhost` and reject requests for
