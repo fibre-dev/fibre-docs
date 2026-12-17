@@ -13,7 +13,8 @@ do it.**
   covers what most agents and apps need.
 - **`vm`** is a full virtual machine with **its own Linux kernel**. Some software needs a kernel of its own to
   work, for example **Docker**, services managed by systemd, mounting filesystems, or firewall rules. For that kind
-  of work, `vm` is the runtime to use.
+  of work, `vm` is the runtime to use. **It is also the fastest for heavy file work: package installs and test
+  suites run about twice as fast**, so pick it for builds and CI.
 
 Both runtimes use the same API, sleep and wake in the same way, and **cost the same for each size**. Moving a
 workload from one to the other is a one-word change.
@@ -25,6 +26,7 @@ Find what you want to do in the left column. The last column shows what to put i
 | You want to | Runtime | Ask for it with |
 |---|---|---|
 | Run code, tests, a dev server, a coding agent | `standard` | Nothing: it is the default |
+| **Install packages, build, run large test suites, CI** (fastest) | `vm` | `"runtime": "vm"` |
 | Drive a browser with Playwright or Puppeteer | either | `"needs": ["browser"]` |
 | **Run Docker or Docker Compose inside** | `vm` | `"needs": ["docker"]` |
 | Run services under systemd, as on a server | `vm` | `"init": "systemd"` |
