@@ -103,6 +103,7 @@
               "snapshot_failed",
               "snapshot_timeout",
               "snapshot_not_stored",
+              "snapshots_uploading",
               "image_required",
               "image_not_owned",
               "keep_unavailable",

@@ -187,7 +187,8 @@ and `-`.
 **The snapshot is ready to use as soon as the call returns.** Its `status` is `uploading` while Fibre finishes storing
 it in the background, and you can already start sandboxes from it. Once it is stored, its `status` becomes `ready`
 and it shows its `size_bytes` and `monthly_cost_usd`. Read it again with `refresh()` in the SDKs, or with
-`GET /v1/snapshots/{name}`.
+`GET /v1/snapshots/{name}`. Up to two snapshots of a sandbox (and ten in your organization) can be uploading at
+once; take the next when one is `ready`.
 
 </Step>
 <Step title="Start sandboxes from it">
@@ -389,6 +390,7 @@ command is still running in it, so wait for its commands to finish first.
 | 409 | `snapshot_exists` | A snapshot with that name already exists |
 | 409 | `snapshot_in_use` | Deleting a snapshot while sandboxes created from it still exist |
 | 409 | `snapshot_not_stored` | Starting a sandbox from a snapshot that could not be stored (`status` is `failed`): delete it and take it again |
+| 429 | `snapshots_uploading` | Taking a snapshot while two of the same sandbox (or ten in your organization) are still uploading: wait until one is `ready` |
 
 ## Related
 
