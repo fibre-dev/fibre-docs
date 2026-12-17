@@ -102,6 +102,7 @@
               "snapshot_in_use",
               "snapshot_failed",
               "snapshot_timeout",
+              "snapshot_not_stored",
               "image_required",
               "image_not_owned",
               "keep_unavailable",
@@ -531,6 +532,19 @@
             "type": "string",
             "description": "Its name."
           },
+          "status": {
+            "type": "string",
+            "enum": [
+              "uploading",
+              "ready",
+              "failed"
+            ],
+            "description": "`uploading` as soon as it is taken: sandboxes can start from it right away while it is being stored. Then `ready`, or `failed` (see `error`)."
+          },
+          "error": {
+            "type": "string",
+            "description": "Why, when `failed`."
+          },
           "from": {
             "type": [
               "string",
@@ -573,7 +587,7 @@
                 "type": "null"
               }
             ],
-            "description": "Stored size: files, memory and running programs"
+            "description": "Stored size: files, memory and running programs, once it is `ready`."
           },
           "monthly_cost_usd": {
             "type": [
@@ -590,6 +604,7 @@
         },
         "required": [
           "name",
+          "status",
           "from",
           "image",
           "cpu_cores",

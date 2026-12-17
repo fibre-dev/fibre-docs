@@ -261,8 +261,9 @@ For reference, here is every class and method in the SDK:
 | `Snapshot` | Does |
 |---|---|
 | `Snapshot.get(name)`, `Snapshot.list()` | Find snapshots |
+| `snapshot.refresh()` | Read it again: its status, and its size once stored |
 | `snapshot.delete()` | Delete one (after the sandboxes started from it) |
-| Properties | `name`, `from`, `sizeBytes`, `monthlyCostUsd`, `createdAt` |
+| Properties | `name`, `status` (`uploading`, then `ready`), `error`, `from`, `sizeBytes`, `monthlyCostUsd` (both once `ready`), `createdAt` |
 
 | `Secret` | Does |
 |---|---|

@@ -149,12 +149,12 @@ fibre snapshot create docs-node-app --from "$BASE"
 
 ```typescript title="TypeScript" run
 const snapshot = await base.snapshot({ name: "docs-node-app" });
-console.log(snapshot.name, snapshot.sizeBytes, snapshot.monthlyCostUsd); // docs-node-app 4… 0.0…
+console.log(snapshot.name, snapshot.status); // docs-node-app uploading
 ```
 
 ```python title="Python" run
 snapshot = base.snapshot(name="docs-node-app")
-print(snapshot.name, snapshot.size_bytes, snapshot.monthly_cost_usd)  # docs-node-app 4… 0.0…
+print(snapshot.name, snapshot.status)  # docs-node-app uploading
 ```
 
 ```bash title="curl" run
@@ -168,13 +168,14 @@ curl -sS -X POST "$FIBRE_API_URL/v1/snapshots" \
 ```json title="response" expected
 {
   "name": "docs-node-app",
+  "status": "uploading",
   "from": "…",
   "image": "…",
   "cpu_cores": "…",
   "memory_mb": "…",
   "exposed_port": 3000,
-  "size_bytes": "…",
-  "monthly_cost_usd": "…",
+  "size_bytes": null,
+  "monthly_cost_usd": null,
   "created_at": "…"
 }
 ```
@@ -182,6 +183,11 @@ curl -sS -X POST "$FIBRE_API_URL/v1/snapshots" \
 
 Taking a snapshot does not stop the sandbox: **it keeps running**. Snapshot names can use lowercase letters, digits
 and `-`.
+
+**The snapshot is ready to use as soon as the call returns.** Its `status` is `uploading` while Fibre finishes storing
+it in the background, and you can already start sandboxes from it. Once it is stored, its `status` becomes `ready`
+and it shows its `size_bytes` and `monthly_cost_usd`. Read it again with `refresh()` in the SDKs, or with
+`GET /v1/snapshots/{name}`.
 
 </Step>
 <Step title="Start sandboxes from it">
@@ -354,7 +360,7 @@ includes **20 GB** of storage, shared by your snapshots and your sleeping sandbo
 
 Each snapshot tells you what it stores and what that size costs:
 
-- **`size_bytes`**: how much it stores, files, memory and running programs together.
+- **`size_bytes`**: how much it stores, files, memory and running programs together, shown once it is `ready`.
 - **`monthly_cost_usd`**: what that size costs a month at the storage price. Your included 20 GB come first, so
   while your storage stays under it, you pay nothing for it.
 
@@ -382,6 +388,7 @@ command is still running in it, so wait for its commands to finish first.
 | 404 | `snapshot_not_found` | No snapshot with that name |
 | 409 | `snapshot_exists` | A snapshot with that name already exists |
 | 409 | `snapshot_in_use` | Deleting a snapshot while sandboxes created from it still exist |
+| 409 | `snapshot_not_stored` | Starting a sandbox from a snapshot that could not be stored (`status` is `failed`): delete it and take it again |
 
 ## Related
 

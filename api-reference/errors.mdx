@@ -105,6 +105,7 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | <span id="snapshot_in_use">`snapshot_in_use`</span> | 409 | Sandboxes still restore from this snapshot |
 | <span id="snapshot_failed">`snapshot_failed`</span> | 502 | Taking the snapshot failed |
 | <span id="snapshot_timeout">`snapshot_timeout`</span> | 504 | The snapshot is still uploading: retry later |
+| <span id="snapshot_not_stored">`snapshot_not_stored`</span> | 409 | The snapshot could not be stored: delete it and take it again |
 | <span id="image_required">`image_required`</span> | 400 | No image or snapshot named, and this deployment has no default image |
 | <span id="image_not_owned">`image_not_owned`</span> | 403 | The image belongs to another organization |
 | <span id="keep_unavailable">`keep_unavailable`</span> | 409 | keep needs Fibre's keep-alive as the sandbox's first process: this sandbox runs its own entrypoint |
