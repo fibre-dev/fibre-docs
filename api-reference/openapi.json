@@ -2335,6 +2335,18 @@
               "type": "string"
             },
             "description": "The sandbox's ID (`sbx-\u2026`)."
+          },
+          {
+            "name": "follow",
+            "in": "query",
+            "required": false,
+            "description": "`1` to start the command and stream its output in the same request: newline-delimited JSON, a first line `{\"event\": \"started\", \u2026}` with the command, then its output lines as from `GET \u2026/logs?follow=1`, the last one `{\"event\": \"end\", \u2026}`. A kept command (`keep`) answers with its JSON as without it.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "1"
+              ]
+            }
           }
         ],
         "requestBody": {
