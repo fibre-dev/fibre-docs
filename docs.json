@@ -167,6 +167,7 @@
           {
             "group": "Coding agents in a sandbox",
             "pages": [
+              "build-with-ai/your-project",
               "build-with-ai/claude-code",
               "build-with-ai/codex",
               "build-with-ai/opencode"

@@ -1,0 +1,122 @@
+---
+title: "Run Claude Code or Codex on your project"
+sidebarTitle: "On your project"
+icon: "laptop-code"
+description: "Copy your project into a Fibre sandbox, work with Claude Code or Codex there as you do on your own computer, close your laptop while it works, and come back later."
+---
+
+Give your coding agent a computer of its own. It works on a copy of your project in a Fibre sandbox, so it can
+install packages, run servers and break things **without touching your laptop**, and it **keeps working after you
+close the terminal**.
+
+Claude Code and Codex are already installed. You sign in with your own Claude or ChatGPT account, or with an API
+key.
+
+<Steps>
+<Step title="Install Fibre and sign in">
+
+```bash title="Terminal" norun reason="installs on your own machine"
+curl -fsSL https://fibre.dev/install.sh | sh
+fibre login
+```
+
+`fibre login` opens your browser. Press **Allow**, and you are signed in.
+
+</Step>
+<Step title="Start a sandbox and copy your project into it">
+
+Run this in your project's folder, with a name of your choice:
+
+```bash title="Terminal" norun reason="copies your own project"
+fibre create --name my-app --runtime vm --size medium
+fibre cp . my-app:/work/my-app
+```
+
+<Warning>
+`fibre cp` copies **everything** in the folder, including `.env` files and other secrets. If the agent should not
+see them, clone the repository inside the sandbox instead: `git clone https://github.com/you/my-app /work/my-app`.
+</Warning>
+
+</Step>
+<Step title="Start your agent">
+
+Open a shell in the sandbox:
+
+```bash title="Terminal" norun reason="opens an interactive shell"
+fibre shell my-app
+```
+
+Then, inside it, start the agent in `tmux`, which keeps it running when your terminal closes:
+
+<CodeGroup>
+```bash title="Claude Code" norun reason="interactive, needs your Claude account"
+cd /work/my-app
+tmux new -A -s agent claude
+```
+
+```bash title="Codex" norun reason="interactive, needs your ChatGPT account"
+cd /work/my-app
+tmux new -A -s agent codex
+```
+</CodeGroup>
+
+The first time, the agent asks you to sign in. Claude Code shows a link: open it on your computer and paste the
+code it gives you. In Codex, choose **Sign in with Device Code**; you may first have to turn on device code login in your ChatGPT
+security settings. The sign-in stays in this sandbox.
+
+If your project has dependencies built for another system, such as `node_modules` from a Mac, ask the agent to
+install them again.
+
+</Step>
+<Step title="Close your laptop, and come back">
+
+Give the agent its task and close the terminal whenever you like. To return, open the shell again and attach:
+
+```bash title="Terminal" norun reason="opens an interactive shell"
+fibre shell my-app
+tmux attach
+```
+
+The agent is where you left it, with the whole conversation. `fibre list` shows your sandboxes and their names.
+
+<Tip>
+An agent that stops to ask for permission waits until you answer. Before you leave, allow the steps it will need
+in the agent's own permission settings.
+</Tip>
+
+</Step>
+<Step title="Bring the work back">
+
+Let the agent push a branch from the sandbox, or copy the folder next to your own:
+
+```bash title="Terminal" norun reason="copies your own project"
+fibre cp my-app:/work/my-app ../my-app-from-fibre
+```
+
+</Step>
+</Steps>
+
+## What it costs
+
+A `medium` sandbox costs **$0.030 for each hour it is awake**, and nothing for compute while it sleeps. Your Claude
+or ChatGPT usage is billed by Anthropic or OpenAI, as always.
+
+**A sandbox sleeps by itself when nobody is using it.** After Claude Code finishes and you leave, the sandbox is usually
+asleep within about 20 minutes, with the agent still open. Open its shell and `tmux attach` again, and the agent is there
+at once, on the same screen. Codex stays in touch with its servers while it is open, which can keep the sandbox awake:
+quit it with `/quit` when you are done, and continue later with `codex resume --last`. An open terminal also counts as
+awake, so close it when you leave.
+
+When you no longer need the sandbox, delete it with `fibre delete my-app`. This deletes the copy of the project
+inside it too.
+
+## Next
+
+<CardGroup cols={2}>
+  <Card title="Claude Code from a script" icon="asterisk" href="/build-with-ai/claude-code">
+    Run tasks without a terminal, from the CLI, the SDKs or the API.
+  </Card>
+  <Card title="Sleep and wake" icon="moon" href="/sandboxes/sleep-and-wake">
+    What keeps a sandbox awake, and what survives a sleep.
+  </Card>
+</CardGroup>
