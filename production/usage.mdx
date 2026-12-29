@@ -136,15 +136,11 @@ curl -sS "$FIBRE_API_URL/v1/billing/account" -H "Authorization: Bearer $FIBRE_AP
   "available_usd": "…",
   "auto_topup": "…",
   "limits": {
-    "sandboxes": "…",
-    "wakes_per_day": "…",
-    "above_limits": "…"
+    "sandboxes": "…"
   },
   "usage_today": {
     "sandboxes": "…",
-    "awake": "…",
-    "wakes_today": "…",
-    "paid_wakes_today": "…"
+    "awake": "…"
   },
   "storage": {
     "gb": "…",
@@ -163,8 +159,8 @@ Here is what each part of the answer means:
 | `wallet_usd` | Your prepaid balance, used once credit runs out |
 | `available_usd` | What you can spend now: credit plus balance |
 | `auto_topup` | Whether the balance refills itself, when (`threshold_usd`) and by how much (`amount_usd`) |
-| `limits` | Sandboxes kept and starts and wakes per day on your plan, and the price above them |
-| `usage_today` | Sandboxes kept and awake now, and starts and wakes today: how close you are to those limits |
+| `limits` | How many sandboxes your plan lets you keep |
+| `usage_today` | Sandboxes kept and awake now |
 | `storage` | Saved state and snapshots, against your included 20 GB |
 
 ## Spend per sandbox and per label

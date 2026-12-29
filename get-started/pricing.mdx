@@ -5,7 +5,8 @@ description: "What a sandbox costs per awake hour at each size, a worked monthly
 ---
 
 Fibre charges for compute **by the second, and only while a sandbox is awake**. When a sandbox has nothing to do,
-it goes to sleep on its own, and a sleeping sandbox costs nothing for compute. This is why you can give every user
+it goes to sleep on its own, and a sleeping sandbox costs nothing for compute. **Starting a sandbox and waking it are
+free**, however often you do it. This is why you can give every user
 or every task its own sandbox without paying for machines that sit idle.
 
 This page explains what each size costs, how storage and plans work, and lists the main limits.
@@ -39,28 +40,25 @@ includes **20 GB**, and storage beyond that costs **$0.10 per GB per month**.
 
 ## Plans
 
-A plan sets how many sandboxes you can keep, awake or asleep, and how many you can start or wake each day. **The plan's price comes
-back to you as credit**, which pays for awake time and storage. Credit you do not use rolls over for up to 3
-months.
+A plan sets how many sandboxes you can keep, awake or asleep. **The plan's price is not a fee on top**: it pays for the
+same amount of awake time and storage. What you do not use carries over for up to 3 months.
 
-| Per month | Credit | Sandboxes kept | Starts and wakes a day |
+| Per month | Usage included | Sandboxes kept | Starts and wakes |
 |---|---|---|---|
-| $20 | $20 | 100 | 200 |
-| $100 | $100 | 300 | 840 |
-| $500 | $500 | 1,000 | 1,680 |
-| $2,000 | $2,000 | 2,000 | 2,400 |
+| $20 | $20 | 100 | Free |
+| $100 | $100 | 300 | Free |
+| $500 | $500 | 1,000 | Free |
+| $2,000 | $2,000 | 2,000 | Free |
 
 - **Sandboxes kept** counts every sandbox you have, awake or asleep. When you reach it, creating another is refused
   (`429 sandbox_limit`) until you delete one or move to a larger plan.
-- Starts and wakes above the daily number still happen straight away. They are never queued. Each one above the
-  number costs **$0.03**.
-- Awake time beyond your credit is paid from a prepaid balance. You can turn on automatic top-up so the balance
+- Awake time beyond what your plan includes costs the same per hour. It is paid from a prepaid balance. You can turn on automatic top-up so the balance
   never runs out.
 
 ## Free trial
 
 The free trial lasts 7 days and includes $20 of awake time. A card is needed to start it. During the trial you can
-keep up to 2 sandboxes, use the `xsmall`, `small` and `medium` sizes, and start up to 100 sandboxes a day.
+keep up to 2 sandboxes, use the `xsmall`, `small` and `medium` sizes.
 
 ## Limits
 

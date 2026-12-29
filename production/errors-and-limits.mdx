@@ -174,7 +174,7 @@ Here is every limit in one place:
 | | Limit |
 |---|---|
 | **Sandboxes kept** | By plan: 100, 300, 1,000 or 2,000, awake or asleep. Above it a create is refused (`429 sandbox_limit`) |
-| **Starts and wakes a day** | By plan: 200, 840, 1,680 or 2,400. Above it, $0.03 each |
+| **Starts and wakes** | Free. Starts through the API count towards the API requests a minute below |
 | **API requests** | Per account, each minute: 1,200 reads (`GET`) and 600 other requests on the $20 plan; 3×, 10× and 20× that on the larger plans. Above it `429 rate_limited`, with `retry_after_ms` |
 | Lifetime | None unless you set one: kept until you delete it. 60 seconds to 10 years; change or remove it at any time |
 | Idle timeout | 0 (never sleep) to a day; 300 seconds unless set |
@@ -193,7 +193,7 @@ Here is every limit in one place:
 | Idempotency keys | 1 to 255 characters, kept 24 hours |
 | Webhook endpoints | 10 per account; 10 seconds to answer; 7 attempts |
 | Build context | 2 GB |
-| Free trial | 2 sandboxes kept, `xsmall`, `small` and `medium` sizes, 100 starts a day |
+| Free trial | 2 sandboxes kept, `xsmall`, `small` and `medium` sizes |
 
 ## Related
 

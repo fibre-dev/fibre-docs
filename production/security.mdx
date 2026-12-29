@@ -17,7 +17,7 @@ Fibre keeps several boundaries in place for you, without any setting:
 | **Sandbox from sandbox** | Each sandbox has its own processes, files, memory and network. Code in one cannot see, signal or connect to another, yours or anyone else's |
 | **Sandbox from Fibre** | Code in a sandbox cannot reach Fibre's own systems, its API with your account's rights, or the machine underneath |
 | **Runtime** | `standard` runs every sandbox behind an isolation layer of its own. `vm` gives each sandbox **its own kernel** in a hardware virtual machine |
-| **Resources** | Each sandbox gets its size's CPU, memory and disk. One sandbox running away cannot starve the others |
+| **Resources** | Each sandbox has its size's CPU, memory and disk as its ceiling. A program that runs away inside one cannot take more than that |
 | **Account from account** | Your sandboxes, images, snapshots and keys are visible to your account only |
 
 ## What you control
