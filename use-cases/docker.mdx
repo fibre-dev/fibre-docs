@@ -19,24 +19,22 @@ A sandbox on the `vm` runtime can run Docker, so it can run that file exactly as
 ## A stack with Postgres, from a compose file
 
 <Steps>
-<Step title="A VM sandbox with Docker running">
+<Step title="A VM sandbox with Docker">
 
-This sandbox starts from Docker's official image and runs the Docker daemon (the background service that manages
-containers) as its main program. The last line waits until the daemon is ready:
+Fibre's default image has **Docker, Compose and Buildx**. On the `vm` runtime the Docker daemon (the background
+service that manages containers) starts by itself the first time you run `docker`, so there is nothing to set up.
+`needs: ["docker"]` chooses the `vm` runtime for you:
 
 <CodeGroup>
 ```typescript title="TypeScript" run
 import { Sandbox } from "@fibre-dev/sdk";
 
 const sbx = await Sandbox.create({
-  image: "docker:27-dind",
   needs: ["docker"],
-  entrypoint: ["sh", "-c", "dind dockerd > /var/log/dockerd.log 2>&1"],
   size: "medium",
   lifetime: 1800,
   labels: { docs: "compose" },
 });
-await sbx.run("until docker info > /dev/null 2>&1; do sleep 1; done", { timeout: 120 });
 console.log(sbx.runtime); // vm
 ```
 
@@ -44,15 +42,17 @@ console.log(sbx.runtime); // vm
 from fibre import Sandbox
 
 sbx = Sandbox.create(
-    image="docker:27-dind",
     needs=["docker"],
-    entrypoint=["sh", "-c", "dind dockerd > /var/log/dockerd.log 2>&1"],
     size="medium",
     lifetime=1800,
     labels={"docs": "compose"},
 )
-sbx.run("until docker info > /dev/null 2>&1; do sleep 1; done", timeout=120)
 print(sbx.runtime)  # vm
+```
+
+```bash title="CLI" norun reason="the same sandbox from the terminal"
+fibre create --name stack --needs docker --size medium
+fibre ssh stack -- docker run --rm hello-world
 ```
 </CodeGroup>
 
@@ -194,8 +194,10 @@ These are the most common ways to use a Docker sandbox:
 | **Fast starts** | Bring the stack up once, then save the sandbox as a [snapshot](/setup/snapshots): copies start with every container already running |
 
 <Note>
-Docker needs the `vm` runtime, and `needs: ["docker"]` selects it for you. Images are downloaded from public
-registries, or from your own private registry once you store a [registry login](/setup/registries).
+Docker needs the `vm` runtime, and `needs: ["docker"]` selects it for you. On a `standard` sandbox, `docker` says
+so instead of starting. Images are downloaded from public registries, or from your own private registry once you
+store a [registry login](/setup/registries). Another image of your own can run Docker too, such as Docker's
+`docker:27-dind` with `dind dockerd` as its `entrypoint`.
 </Note>
 
 ## Related
