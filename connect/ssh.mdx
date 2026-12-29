@@ -1,0 +1,115 @@
+---
+title: "SSH and code editors"
+sidebarTitle: "SSH and editors"
+icon: "terminal"
+description: "Connect to a sandbox with SSH: a shell, one command, scp, rsync, sftp, git and port forwards, and VS Code or Cursor through Remote-SSH. The CLI sets up the key and the settings for you."
+---
+
+Every sandbox started from **Fibre's default image** takes SSH connections. So everything that works over SSH works
+with a sandbox: a shell, a single command, `scp`, `rsync`, `sftp`, `git`, port forwards, and code editors such as
+**VS Code** and **Cursor** through their Remote-SSH extensions. If the sandbox is asleep, connecting wakes it.
+
+You need the [CLI](/sdks/cli) and the `ssh` program, which comes with macOS, Linux and Windows 10 and later.
+
+## Open a shell, or run one command
+
+```bash title="Terminal" norun reason="opens an interactive session on your own machine"
+fibre create --name my-app
+fibre ssh my-app
+```
+
+To run one command instead of a shell, put it after `--`. Its output and its exit code are the command's own:
+
+```bash title="Terminal" norun reason="needs SSH on your own machine"
+fibre ssh my-app -- ls /root
+```
+
+The first time, the CLI **makes an SSH key** for this computer, adds it to your account, and checks Fibre's host key
+against the one the API gives, so you never see an "authenticity of host" prompt. Later connections reuse that key.
+
+## Use any SSH tool
+
+`fibre ssh my-app --config` adds the sandbox to your SSH settings as **`my-app.fibre`**. After that, every program
+that speaks SSH can reach it by that name, without the CLI:
+
+```bash title="Terminal" norun reason="needs SSH on your own machine"
+fibre ssh my-app --config
+
+ssh my-app.fibre                          # a shell
+scp report.csv my-app.fibre:/root/        # copy a file in
+rsync -a ./src/ my-app.fibre:/root/src/   # sync a folder, sending only what changed
+git clone my-app.fibre:/root/repo.git     # git over SSH
+```
+
+The CLI writes its entries to a file of its own and adds one `Include` line at the top of `~/.ssh/config`. Run
+`--config` once per sandbox.
+
+## VS Code and Cursor
+
+1. Run `fibre ssh my-app --config`.
+2. In VS Code, install the **Remote - SSH** extension. Cursor has it built in.
+3. Open the command palette and choose **Remote-SSH: Connect to Host…**, then **`my-app.fibre`**.
+4. Open a folder in the sandbox, such as `/root`.
+
+The editor installs its server in the sandbox the first time, then works as on any remote machine: its terminal,
+extensions and debugger run in the sandbox, and the ports your app opens are forwarded to your computer.
+
+<Tip>
+**A coding agent can work in the same sandbox.** Start Claude Code or Codex in `tmux` over SSH, watch it from the
+editor, and let the sandbox sleep when you are done. See [your project in a sandbox](/build-with-ai/your-project).
+</Tip>
+
+## Open a sandbox's port on your computer
+
+`fibre port-forward` opens ports of the sandbox on your computer's `localhost`, for as long as it runs:
+
+```bash title="Terminal" norun reason="runs until you stop it"
+fibre port-forward my-app 3000          # http://localhost:3000 is the sandbox's port 3000
+fibre port-forward my-app 8080:3000     # your port 8080 to the sandbox's port 3000
+```
+
+Press **Ctrl+C** to close the ports. With plain SSH, `ssh -L 3000:localhost:3000 my-app.fibre` does the same. A
+forward reaches the sandbox's own ports only. To give an app an address anyone can open, use its
+[public URL](/connect/public-urls) instead.
+
+## Sleep and wake
+
+Connecting to a sleeping sandbox wakes it, with its files and running programs as they were.
+
+- **An open shell, command or editor keeps the sandbox awake**, and billed, even when nothing is typed. Close it to
+  let the sandbox sleep after its idle timeout.
+- **A port forward with nothing passing through lets it sleep.** The next request through the forward wakes it, so
+  you can leave `fibre port-forward` running.
+- Programs you start in `tmux` or in the background keep running after you disconnect, and carry on when it wakes.
+
+## Connect without the CLI
+
+From a computer without the CLI, add your own public key once, then connect with the sandbox's name (or its ID) as
+the user name:
+
+```bash title="Terminal" norun reason="needs SSH on your own machine"
+fibre ssh-key add ~/.ssh/id_ed25519.pub
+ssh -p 2222 my-app@api.fibre.dev
+```
+
+| Setting | Value |
+|---|---|
+| Host | `api.fibre.dev` |
+| Port | `2222` |
+| User | the sandbox's name or ID |
+| Host key fingerprint | `SHA256:dI/ixLqxAOn3f/Uj+6F7Icg9jrG5jeciir2dBSxeksM` (ED25519) |
+
+`fibre ssh-key list` shows your keys and when each was last used. `fibre ssh-key remove <id>` removes one, and it
+stops working at once. The API has the same at `/v1/ssh-keys`.
+
+## Who can connect
+
+- **Keys only.** There are no passwords. A key belongs to one person in your organization.
+- **Only sandboxes you may use.** A key opens the sandboxes of its organization that its owner's role allows them to
+  open a shell in. A name that two of your sandboxes share is refused: use the ID.
+
+## Images without SSH
+
+A sandbox from your own image without Fibre's SSH server still takes a plain `ssh my-app.fibre`, which opens a shell.
+Commands, file copies, git and port forwards need the server: start from Fibre's default image, or ask us about
+adding it to yours.

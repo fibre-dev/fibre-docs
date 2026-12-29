@@ -92,6 +92,7 @@
             "group": "Connect",
             "pages": [
               "connect/public-urls",
+              "connect/ssh",
               "connect/browser",
               "connect/desktop",
               "connect/web-apps"
@@ -257,6 +258,15 @@
               "POST /v1/auth/api-keys",
               "GET /v1/auth/api-keys",
               "DELETE /v1/auth/api-keys/{id}"
+            ]
+          },
+          {
+            "group": "SSH keys",
+            "pages": [
+              "POST /v1/ssh-keys",
+              "GET /v1/ssh-keys",
+              "DELETE /v1/ssh-keys/{id}",
+              "GET /v1/ssh"
             ]
           },
           {

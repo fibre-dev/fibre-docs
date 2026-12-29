@@ -38,6 +38,10 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | <span id="unknown_scope">`unknown_scope`</span> | 400 | A requested scope does not exist; `areas` lists the valid areas |
 | <span id="api_key_not_found">`api_key_not_found`</span> | 404 | No API key with this id |
 | <span id="key_resource_not_found">`key_resource_not_found`</span> | 404 | No sandbox with this ID to bind the key to |
+| <span id="invalid_ssh_key">`invalid_ssh_key`</span> | 400 | Not an SSH public key: give the contents of a .pub file (ssh-ed25519, ssh-rsa or ecdsa) |
+| <span id="ssh_key_exists">`ssh_key_exists`</span> | 409 | This SSH key is already added; `id` names it |
+| <span id="ssh_key_limit">`ssh_key_limit`</span> | 400 | A user has at most 20 SSH keys: delete one first |
+| <span id="ssh_key_not_found">`ssh_key_not_found`</span> | 404 | No SSH key with this id |
 
 ## Sandboxes
 
