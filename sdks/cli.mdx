@@ -112,6 +112,7 @@ A few more things you can do with a running sandbox:
 | Run something in the background | `fibre exec <sandbox> --detach -- npm run build`, then `fibre logs <sandbox> <command-id> -f` |
 | Keep a server running, even across sleep | `fibre exec <sandbox> --detach --keep -- node server.js` |
 | See its public address, or open it | `fibre url <sandbox>`, `fibre open <sandbox>` |
+| Give another port its own public address | `fibre url <sandbox> 5173`: see [more ports](/connect/public-urls#more-ports) |
 
 ## Copy files in and out
 

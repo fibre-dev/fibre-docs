@@ -291,6 +291,42 @@ The address carries more than ordinary page loads:
 - **An open connection keeps the sandbox awake.** A user watching a live page is never cut off because the
   sandbox went to sleep.
 
+## More ports
+
+Besides its exposed port, a sandbox can give **other ports their own address**: a frontend on 5173 and its API on
+8000, or a dev server next to a docs preview. Publish a port and it is served at
+`https://<sandbox-id>-<port>--<your-org>.fibre.run`:
+
+<CodeGroup>
+```bash title="CLI" norun reason="needs a sandbox with something listening on 5173"
+fibre url my-app 5173          # publishes port 5173 and prints its address
+fibre url my-app 5173 --close  # takes the address down again
+```
+
+```typescript title="TypeScript" norun reason="needs a sandbox with something listening on 5173"
+const sbx = await Sandbox.create({ publicPorts: [5173] });
+console.log(sbx.portUrl(5173));
+await sbx.update({ publicPorts: [5173, 8000] }); // the whole list
+```
+
+```python title="Python" norun reason="needs a sandbox with something listening on 5173"
+sbx = Sandbox.create(public_ports=[5173])
+print(sbx.port_url(5173))
+sbx.update(public_ports=[5173, 8000])  # the whole list
+```
+</CodeGroup>
+
+In the API, it is `public_ports` on create and on `PATCH /v1/sandboxes/{id}`, and the answer lists each address in
+`port_urls`. A sandbox publishes up to 10 ports. Only the ports you publish have an address: any other port's address
+answers that no sandbox is there.
+
+**A published port works with a dev server as it starts.** The request reaches the port as a request to `localhost`,
+so a server that listens only on `localhost`, or accepts only its own host name, such as Vite's, needs no extra
+options. Live reload over WebSockets works too, and a visit wakes a sleeping sandbox as on its main address.
+
+To reach a port only from your own computer, without a public address, use
+[`fibre port-forward`](/connect/ssh#open-a-sandboxs-port-on-your-computer).
+
 ## Who can open it
 
 <Warning>
@@ -300,7 +336,8 @@ from it.
 </Warning>
 
 If you do not want a sandbox reachable from the internet, simply do not run anything on its exposed port. When
-nothing is listening there, the address answers with an error and reaches nothing inside the sandbox.
+nothing is listening there, the address answers with an error and reaches nothing inside the sandbox. A
+[published port](#more-ports) is public in the same way; take it down with `fibre url <sandbox> <port> --close`.
 
 ## Cookies
 
@@ -328,7 +365,7 @@ These details answer the questions that usually come up:
 | | |
 |---|---|
 | The address | `https://<sandbox-id>--<your-org>.fibre.run`, fixed for the sandbox's life, in `url` and `hostname` |
-| The port | One per sandbox: `exposed_port` (8000 unless you set it), chosen at create |
+| The port | `exposed_port` (8000 unless you set it), chosen at create; up to 10 more with [`public_ports`](#more-ports) |
 | Listen on | Any address in the sandbox; `0.0.0.0` is the safe choice for frameworks that ask |
 | HTTPS | Always, with a valid certificate; your app speaks plain HTTP inside |
 | Sleeping sandbox | The first request wakes it and waits; requests arriving together share one wake |
@@ -337,7 +374,8 @@ These details answer the questions that usually come up:
 
 <Tip>
 **Development servers** such as Vite, Next.js and webpack often listen only on `localhost` and reject requests for
-unknown hostnames. Start them with `--host 0.0.0.0`, and add the sandbox's hostname to the framework's list of
+unknown hostnames. The simplest way is to [publish their port](#more-ports): it works with the server as it starts.
+On the exposed port, start them with `--host 0.0.0.0` and add the sandbox's hostname to the framework's list of
 allowed hosts if it has one (for Vite, `server.allowedHosts`). [Preview environments](/use-cases/dev-server) shows
 a complete example.
 </Tip>

@@ -270,6 +270,21 @@
             "type": "string",
             "format": "uri",
             "description": "Its public HTTPS address, serving `exposed_port`."
+          },
+          "public_ports": {
+            "type": "array",
+            "items": {
+              "type": "integer"
+            },
+            "description": "Ports besides the exposed one that have their own public address (port_urls)"
+          },
+          "port_urls": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string",
+              "format": "uri"
+            },
+            "description": "The public address of each port in public_ports, by port"
           }
         },
         "required": [
@@ -289,7 +304,9 @@
           "labels",
           "secrets",
           "hostname",
-          "url"
+          "url",
+          "public_ports",
+          "port_urls"
         ],
         "additionalProperties": true
       },
@@ -1051,6 +1068,16 @@
                     "minimum": 1,
                     "maximum": 65535,
                     "description": "The port its `url` serves. 8000 unless set."
+                  },
+                  "public_ports": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535
+                    },
+                    "maxItems": 10,
+                    "description": "Other ports, up to 10, each with its own public address (`port_urls` in the answer). A program that listens only on localhost is reachable too. Port 2022 is taken."
                   },
                   "lifetime_sec": {
                     "type": "integer",
@@ -1879,7 +1906,7 @@
         "tags": [
           "Sandboxes"
         ],
-        "summary": "Update a sandbox",
+        "summary": "Set or remove the lifetime (from now), change the idle timeout, the labels or the published ports",
         "operationId": "update-a-sandbox",
         "parameters": [
           {
@@ -1928,6 +1955,16 @@
                       "pattern": "^[a-z0-9]([a-z0-9._-]{0,61}[a-z0-9])?$"
                     },
                     "description": "Your own key-value tags, up to 16. Keys: lowercase letters, digits, `.`, `_`, `-`."
+                  },
+                  "public_ports": {
+                    "type": "array",
+                    "items": {
+                      "type": "integer",
+                      "minimum": 1,
+                      "maximum": 65535
+                    },
+                    "maxItems": 10,
+                    "description": "The whole list of published ports: `[]` takes every one down. A program that listens only on localhost is reachable too. Port 2022 is taken."
                   }
                 },
                 "additionalProperties": false
