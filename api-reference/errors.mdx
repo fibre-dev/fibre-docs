@@ -120,6 +120,9 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | <span id="snapshot_timeout">`snapshot_timeout`</span> | 504 | The snapshot is still uploading: retry later |
 | <span id="snapshot_not_stored">`snapshot_not_stored`</span> | 409 | The snapshot could not be stored: delete it and take it again |
 | <span id="snapshots_uploading">`snapshots_uploading`</span> | 429 | As many snapshots as allowed are still being stored: wait until one is ready, then take the next |
+| <span id="link_required">`link_required`</span> | 401 | The sandbox's address is private: open it with a share link (`fibre share`) |
+| <span id="link_not_found">`link_not_found`</span> | 404 | The sandbox has no share link with this ID |
+| <span id="link_limit">`link_limit`</span> | 409 | The sandbox has as many live share links as one sandbox keeps: revoke one first |
 | <span id="checkpoint_exists">`checkpoint_exists`</span> | 409 | The sandbox already has a checkpoint with this name: choose another, or delete it first |
 | <span id="checkpoint_limit">`checkpoint_limit`</span> | 409 | The sandbox has 20 checkpoints of your own, the most it keeps: delete one, then take the next |
 | <span id="checkpoint_not_found">`checkpoint_not_found`</span> | 404 | The sandbox has no checkpoint with this name: `fibre checkpoints my-app` lists them |

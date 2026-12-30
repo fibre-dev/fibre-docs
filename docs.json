@@ -94,6 +94,7 @@
             "group": "Connect",
             "pages": [
               "connect/public-urls",
+              "connect/private-urls",
               "connect/ssh",
               "connect/browser",
               "connect/desktop",
@@ -245,6 +246,14 @@
               "DELETE /v1/sandboxes/{id}/checkpoints/{name}",
               "POST /v1/sandboxes/{id}/rewind",
               "POST /v1/sandboxes/{id}/adopt"
+            ]
+          },
+          {
+            "group": "Private URLs and share links",
+            "pages": [
+              "POST /v1/sandboxes/{id}/links",
+              "GET /v1/sandboxes/{id}/links",
+              "DELETE /v1/sandboxes/{id}/links/{lid}"
             ]
           },
           {

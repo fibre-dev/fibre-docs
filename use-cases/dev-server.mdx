@@ -277,7 +277,7 @@ A few things to keep in mind with previews:
 | Dev servers | Listen on `0.0.0.0`, and allow the sandbox's hostname if the framework checks the `Host` header |
 | Hot reload | Its WebSocket passes through the sandbox's URL |
 | Sleep | After `idleTimeout` with nobody looking; **an open preview tab keeps it awake** |
-| Who can open it | Anyone with the link. For private apps, put your own sign-in in front |
+| Who can open it | Anyone with the link. For a private preview, create the sandbox with `private: true` and hand out [share links](/connect/private-urls) |
 | Cost | Awake time only: a preview looked at for 15 minutes a day costs 15 minutes a day |
 
 ## Related

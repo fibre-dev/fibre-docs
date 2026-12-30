@@ -292,6 +292,10 @@
               "format": "uri"
             },
             "description": "The public address of each port in public_ports, by port"
+          },
+          "private": {
+            "type": "boolean",
+            "description": "`true`: its addresses open only with a share link; `false`: for anybody who has them."
           }
         },
         "required": [
@@ -1360,6 +1364,9 @@
                     },
                     "maxItems": 20,
                     "description": "Secrets for this sandbox alone, never stored with your account's: for a product that gives each of its users a sandbox with that user's own keys. Each is kept as a stored secret would be (`hosts`, or a well-known name's own; `direct`), and is gone with the sandbox."
+                  },
+                  "private": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -2249,6 +2256,9 @@
                   "restart": {
                     "type": "boolean",
                     "description": "With size: a running vm restarts now to take it (its files are kept, running programs stop)."
+                  },
+                  "private": {
+                    "type": "boolean"
                   }
                 },
                 "additionalProperties": false
@@ -9456,6 +9466,306 @@
                   "from"
                 ],
                 "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/links": {
+      "post": {
+        "summary": "Make a share link",
+        "operationId": "createShareLink",
+        "description": "Makes a link that opens the sandbox's addresses, all of them or one published port's, for whoever has it. On a private sandbox it is the way in: as `?fibre_link=` on any path (a browser, a webhook) or as the `x-fibre-link` header (a program). The `url` and `token` are in this answer only. It works for 24 hours unless `expires_in_sec` says otherwise.",
+        "tags": [
+          "Sandboxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "port": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535,
+                    "description": "Only this published port's address; left out: every address of the sandbox"
+                  },
+                  "expires_in_sec": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 2592000,
+                    "description": "How long it works: 24 hours unless given, 30 days at most"
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "Who or what it is for"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "port": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The one published port it opens; null: every address of the sandbox"
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "expires_at": {
+                      "type": "string"
+                    },
+                    "last_used_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "The address with the link in it: opens in a browser as it is"
+                    },
+                    "private": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "port",
+                    "note",
+                    "expires_at",
+                    "last_used_at",
+                    "created_at",
+                    "token",
+                    "url",
+                    "private"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "summary": "List share links",
+        "operationId": "listShareLinks",
+        "description": "The sandbox's live share links, newest first: what each opens, until when, and when it was last used. Never a token.",
+        "tags": [
+          "Sandboxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "private": {
+                      "type": "boolean"
+                    },
+                    "links": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "port": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The one published port it opens; null: every address of the sandbox"
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "expires_at": {
+                            "type": "string"
+                          },
+                          "last_used_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "port",
+                          "note",
+                          "expires_at",
+                          "last_used_at",
+                          "created_at"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "private",
+                    "links"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/links/{lid}": {
+      "delete": {
+        "summary": "Revoke a share link",
+        "operationId": "revokeShareLink",
+        "description": "Stops a share link working. Every browser and program that had it is asked for a link again within a few seconds.",
+        "tags": [
+          "Sandboxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "lid",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The share link's ID."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "link": {
+                      "type": "string"
+                    },
+                    "revoked": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "link",
+                    "revoked"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
               }
             }
           }

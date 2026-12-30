@@ -113,6 +113,7 @@ A few more things you can do with a running sandbox:
 | Keep a server running, even across sleep | `fibre exec <sandbox> --detach --keep -- node server.js` |
 | See its public address, or open it | `fibre url <sandbox>`, `fibre open <sandbox>` |
 | Give another port its own public address | `fibre url <sandbox> 5173`: see [more ports](/connect/public-urls#more-ports) |
+| Keep its addresses to the people you choose | `fibre update <sandbox> --private`, then `fibre share <sandbox>` prints a link to send: see [private URLs](/connect/private-urls) |
 
 ## Copy files in and out
 
@@ -184,6 +185,7 @@ To let a coding agent use sandboxes through tools instead of commands, add Fibre
 | `fibre paste <sandbox>` | Send the image on your clipboard (a screenshot) into it and put its path on your clipboard |
 | `fibre commands`, `logs`, `kill` | Background commands: list them, read their output, stop them |
 | `fibre url`, `open`, `browser`, `desktop` | Addresses and links |
+| `fibre share <sandbox> [port]`, `--list`, `--revoke <id>` | [Private URLs and share links](/connect/private-urls): a link that opens a private sandbox's address (`--expires`, `--note`); `fibre create --private` and `fibre update --private` or `--public` set who its addresses answer |
 | `fibre snapshot create`, `list`, `delete` | Snapshots |
 | `fibre schedule add`, `list`, `run`, `remove` | Run a command in a sandbox on a schedule: see [Schedules](/sandboxes/schedules) |
 | `fibre fork <sandbox> [name]` | Copy a running sandbox, with its memory, into new sandboxes (`--count` for several) |

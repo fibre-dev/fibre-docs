@@ -329,15 +329,24 @@ To reach a port only from your own computer, without a public address, use
 
 ## Who can open it
 
-<Warning>
-**The `url` is public.** Anyone who has the address can open the app, without a Fibre key. The address is long and
-hard to guess, but treat it like a shared link: add your own sign-in to anything private, and never serve secrets
-from it.
-</Warning>
+**You choose.** A sandbox is public unless you say otherwise: anyone who has the address can open the app, without
+a Fibre key, which is what a demo or a public preview needs.
 
-If you do not want a sandbox reachable from the internet, simply do not run anything on its exposed port. When
-nothing is listening there, the address answers with an error and reaches nothing inside the sandbox. A
-[published port](#more-ports) is public in the same way; take it down with `fibre url <sandbox> <port> --close`.
+**For anything else, make it private with one flag.** Its addresses then open only with a
+[share link](/connect/private-urls) you hand out, your app needs no sign-in code, and a stranger's visit does not
+even wake the sandbox:
+
+```bash title="CLI" norun reason="uses a sandbox of your own"
+fibre update my-app --private     # or: fibre create --private
+fibre share my-app                # a link to send, good for 24 hours
+```
+
+<Card title="Private URLs and share links" icon="lock" href="/connect/private-urls" horizontal>
+  Links for people, a header for programs, private webhooks, expiry and revoke.
+</Card>
+
+A [published port](#more-ports) follows the sandbox: public on a public sandbox, private on a private one. Take a
+port's address down with `fibre url <sandbox> <port> --close`.
 
 ## Cookies
 
@@ -371,6 +380,7 @@ These details answer the questions that usually come up:
 | Sleeping sandbox | The first request wakes it and waits; requests arriving together share one wake |
 | Ready | With your own `image` or `entrypoint`, the create call answers once the port answers |
 | Cookies | Kept on the sandbox's own address; see [Cookies](#cookies) |
+| Who can open it | Anyone with the address, or only people with a [share link](/connect/private-urls) on a private sandbox |
 
 <Tip>
 **Development servers** such as Vite, Next.js and webpack often listen only on `localhost` and reject requests for

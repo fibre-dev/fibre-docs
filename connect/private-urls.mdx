@@ -1,0 +1,488 @@
+---
+title: "Private URLs and share links"
+sidebarTitle: "Private URLs"
+icon: "lock"
+description: "Make a sandbox's addresses private with one flag. Then they open only for the people and programs you give a link to, your app needs no sign-in code, and a stranger's visit never wakes the sandbox."
+---
+
+Every sandbox has [its own HTTPS address](/connect/public-urls). By default, anybody who has the address reaches
+the app behind it. That is right for a public demo. It is not what you want for a half-built product, an admin
+panel, a database UI, or the preview of a customer's private project.
+
+**Make the sandbox private, and its addresses open only with a link you hand out.** You do not add a sign-in page
+or change a line of your app. Fibre checks every request before it reaches the sandbox.
+
+| What you get | How |
+|---|---|
+| **Private with one flag** | `fibre create --private`, or `fibre update my-app --private` on a sandbox you already have |
+| **A link to send** | `fibre share my-app` prints one. It opens in a browser and keeps working as the person clicks around |
+| **Works for programs and webhooks** | A program sends the link's token in a header. A webhook uses the address with the link in it |
+| **No change to your app** | Fibre takes the link off every request before your app sees it. Your routes, cookies and query strings stay yours |
+| **Strangers never wake it** | A visit without a link is answered by Fibre. The sandbox stays asleep, and you pay nothing for crawlers and scanners |
+| **You stay in control** | Each link expires, shows when it was last used, and can be revoked on its own |
+| **Every address covered** | The main address and every [published port](/connect/public-urls#more-ports), or a link for one port only |
+
+## See it: a private app and a link to open it
+
+This example starts a private sandbox, serves a page from it, shows what a stranger gets, and opens it with a
+share link. Run it yourself.
+
+<Steps>
+<Step title="Start a private sandbox and serve a page">
+
+<CodeGroup>
+```bash title="CLI" run
+SBX=$(fibre create --port 3000 --private --idle-timeout 2m --lifetime 20m --label docs=private-url --json | jq -r .id)
+fibre exec "$SBX" -- sh -c 'mkdir -p /app && echo "<h1>Only for the people I choose</h1>" > /app/index.html'
+fibre exec "$SBX" --detach --keep -- python3 -m http.server 3000 --directory /app
+fibre exec "$SBX" --timeout 60 -- 'until curl -sf -o /dev/null localhost:3000; do sleep 1; done'
+```
+
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+const sbx = await Sandbox.create({
+  exposedPort: 3000,
+  private: true,
+  idleTimeout: 120,
+  lifetime: 1200,
+  labels: { docs: "private-url" },
+});
+await sbx.files.write("/app/index.html", "<h1>Only for the people I choose</h1>");
+await sbx.spawn(["python3", "-m", "http.server", "3000", "--directory", "/app"], { keep: true });
+await sbx.run("until curl -sf -o /dev/null localhost:3000; do sleep 1; done", { timeout: 60 });
+```
+
+```python title="Python" run
+from fibre import Sandbox
+
+sbx = Sandbox.create(exposed_port=3000, private=True, idle_timeout=120, lifetime=1200, labels={"docs": "private-url"})
+sbx.files.write("/app/index.html", "<h1>Only for the people I choose</h1>")
+sbx.spawn(["python3", "-m", "http.server", "3000", "--directory", "/app"], keep=True)
+sbx.run("until curl -sf -o /dev/null localhost:3000; do sleep 1; done", timeout=60)
+```
+
+```bash title="curl" run capture=SBX=.id
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"exposed_port": 3000, "private": true, "idle_timeout_sec": 120, "lifetime_sec": 1200, "labels": {"docs": "private-url"}}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "id": "…",
+  "status": "running",
+  "url": "…",
+  "private": true
+}
+```
+</Accordion>
+
+With curl, put the page in and start the server with two more calls:
+
+```bash title="curl" run
+curl -sS -o /dev/null -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/exec" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"command": ["sh", "-c", "mkdir -p /app && echo \"<h1>Only for the people I choose</h1>\" > /app/index.html"]}'
+
+curl -sS -o /dev/null -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"command": ["python3", "-m", "http.server", "3000", "--directory", "/app"], "keep": true}'
+
+curl -sS -o /dev/null -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/exec" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"command": ["sh", "-c", "until curl -sf -o /dev/null localhost:3000; do sleep 1; done"]}'
+```
+
+</Step>
+<Step title="A visit without a link is turned away">
+
+The sandbox is private from its first second. Anybody who finds or guesses the address gets a `401` from Fibre,
+and the request never reaches your app.
+
+<CodeGroup>
+```bash title="CLI" run
+URL=$(fibre url "$SBX")
+curl -sS -o /dev/null -w '%{http_code}\n' "$URL/"   # 401
+```
+
+```typescript title="TypeScript" run
+const stranger = await fetch(sbx.url);
+console.log(stranger.status); // 401
+```
+
+```python title="Python" run
+import urllib.error
+from urllib.request import Request, urlopen
+
+try:
+    urlopen(sbx.url)
+except urllib.error.HTTPError as e:
+    print(e.code)  # 401
+```
+
+```bash title="curl" run
+URL=$(curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer $FIBRE_API_KEY" | jq -r .url)
+curl -sS "$URL/"
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "error": "…",
+  "code": "link_required"
+}
+```
+</Accordion>
+
+A browser gets a small page that says the sandbox is private. A program gets the JSON above.
+
+</Step>
+<Step title="Make a share link">
+
+<CodeGroup>
+```bash title="CLI" run
+LINK=$(fibre share "$SBX" --note "for Sam")
+echo "$LINK"   # https://sbx-….fibre.run/?fibre_link=fl_…
+```
+
+```typescript title="TypeScript" run
+const link = await sbx.share({ note: "for Sam" });
+console.log(link.url); // https://sbx-….fibre.run/?fibre_link=fl_…
+```
+
+```python title="Python" run
+link = sbx.share(note="for Sam")
+print(link["url"])  # https://sbx-….fibre.run/?fibre_link=fl_…
+```
+
+```bash title="curl" run capture=LINK=.url
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/links" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"note": "for Sam"}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "id": "…",
+  "url": "…",
+  "token": "…",
+  "port": null,
+  "note": "for Sam",
+  "expires_at": "…",
+  "private": true
+}
+```
+</Accordion>
+
+**The link is shown once.** Fibre keeps only a fingerprint of it, so nobody can read your links back later, not
+even from your own account. Send it to the person it is for.
+
+</Step>
+<Step title="Open the app with the link">
+
+<CodeGroup>
+```bash title="CLI" run
+curl -sS "$LINK"   # <h1>Only for the people I choose</h1>
+```
+
+```typescript title="TypeScript" run
+const page = await fetch(link.url).then((r) => r.text());
+console.log(page); // <h1>Only for the people I choose</h1>
+```
+
+```python title="Python" run
+page = urlopen(link["url"]).read().decode()
+print(page)  # <h1>Only for the people I choose</h1>
+```
+
+```bash title="curl" run
+curl -sS "$LINK"
+```
+</CodeGroup>
+
+<Accordion title="Output">
+```text title="output" expected
+Only for the people I choose
+```
+</Accordion>
+
+**Paste the link into a browser and the app opens**, over HTTPS, with nothing to install and no account to create.
+
+</Step>
+</Steps>
+
+## In a browser
+
+A person opens the link once. Fibre then moves the link **out of the address bar and into a cookie** for that
+address, and sends the browser on to the clean address. From there everything works as on a public sandbox:
+
+- **Every page, script, image and API call** of your app goes through, because the browser sends the cookie with
+  each of them.
+- **WebSockets and streaming** work, so live reload, chat and terminals in the browser work.
+- **The link stays out of sight**: it leaves the address bar, your app's logs never contain it, and the page's own
+  scripts cannot read the cookie.
+- **Embedding works**: the app opens inside an `<iframe>` in your own product, with the link as its address.
+
+The cookie lasts as long as the link does. When the link expires or you revoke it, the browser is asked for a link
+again.
+
+## From a program
+
+A program sends the link's token in the **`x-fibre-link` header**, on any kind of request. The token is the part
+of the link after `fibre_link=`, and the `token` field when you make the link with an SDK or the API.
+
+<CodeGroup>
+```bash title="CLI" run
+TOKEN=${LINK##*fibre_link=}
+curl -sS -H "x-fibre-link: $TOKEN" "$URL/"   # <h1>Only for the people I choose</h1>
+```
+
+```typescript title="TypeScript" run
+const viaHeader = await fetch(sbx.url, { headers: { "x-fibre-link": link.token } });
+console.log(viaHeader.status); // 200
+```
+
+```python title="Python" run
+via_header = urlopen(Request(sbx.url, headers={"x-fibre-link": link["token"]}))
+print(via_header.status)  # 200
+```
+
+```bash title="curl" run
+URL=$(curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer $FIBRE_API_KEY" | jq -r .url)
+curl -sS -H "x-fibre-link: ${LINK##*fibre_link=}" "$URL/"
+```
+</CodeGroup>
+
+<Accordion title="Output">
+```text title="output" expected
+Only for the people I choose
+```
+</Accordion>
+
+**A front end on another origin** can call a private sandbox the same way. Send the header from your page's
+`fetch`; Fibre answers the browser's preflight for you, and the real request is checked like any other.
+
+### Webhooks
+
+A service that calls you, such as GitHub, Stripe or Slack, cannot add a header. Give it **the address with the
+link in it**, on any path:
+
+```text title="A private webhook address"
+https://sbx-….fibre.run/webhooks/stripe?fibre_link=fl_…
+```
+
+The service reaches your handler, and nobody else can post to it. Your handler receives the request at
+`/webhooks/stripe`, without the link. Make the link last as long as the integration does:
+
+```bash title="CLI" norun reason="a link that lasts months, for a real integration"
+fibre share my-app --expires 365d --note "stripe webhook"
+```
+
+## Your app never sees the link
+
+Fibre takes the link off every request before passing it on: the `fibre_link` parameter, the `x-fibre-link` header
+and its cookie. Your app sees exactly the request the visitor meant to send.
+
+| The visitor sends | Your app receives |
+|---|---|
+| `GET /orders?page=2&fibre_link=fl_…` | `GET /orders?page=2` |
+| `x-fibre-link: fl_…` and `Cookie: session=abc` | `Cookie: session=abc` |
+| A WebSocket to `/live?fibre_link=fl_…` | A WebSocket to `/live` |
+
+So you can make an app private at any time without touching its code, its router or its logs.
+
+## One port only
+
+A link opens every address of the sandbox unless you name a port. With a port, it opens **that port's address and
+nothing else**: hand a reviewer the frontend on 5173 without the admin panel on 8000.
+
+<CodeGroup>
+```bash title="CLI" norun reason="needs a sandbox with something listening on 5173"
+fibre share my-app 5173 --expires 1h
+```
+
+```typescript title="TypeScript" norun reason="needs a sandbox with something listening on 5173"
+const preview = await sbx.share({ port: 5173, expiresIn: 3600 });
+```
+
+```python title="Python" norun reason="needs a sandbox with something listening on 5173"
+preview = sbx.share(port=5173, expires_in=3600)
+```
+
+```bash title="curl" norun reason="needs a sandbox with something listening on 5173"
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/links" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"port": 5173, "expires_in_sec": 3600}'
+```
+</CodeGroup>
+
+On a private sandbox the CLI gives the port its address as part of the share, so this is one command.
+
+## See your links and revoke one
+
+Every link is listed with what it opens, until when it works, and when it was last used. The list never shows the
+link itself. **Give each person their own link with a note**, and you can take one person's access away without
+touching anybody else's.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre share "$SBX" --list
+# ID        OPENS          WORKS UNTIL  LAST USED  NOTE
+# 0b0e2f6e… every address  in 1d        just now   for Sam
+
+ID=$(fibre share "$SBX" --list --json | jq -r '.links[0].id')
+fibre share "$SBX" --revoke "$ID"
+```
+
+```typescript title="TypeScript" run
+for (const l of await sbx.links()) console.log(l.id, l.note, l.expires_at, l.last_used_at);
+
+await sbx.revokeLink(link.id);
+```
+
+```python title="Python" run
+for l in sbx.links():
+    print(l["id"], l["note"], l["expires_at"], l["last_used_at"])
+
+sbx.revoke_link(link["id"])
+```
+
+```bash title="curl" run
+ID=$(curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX/links" -H "Authorization: Bearer $FIBRE_API_KEY" | jq -r '.links[0].id')
+curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX/links/$ID" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "revoked": true
+}
+```
+</Accordion>
+
+A revoked link stops opening the sandbox within a few seconds, in every browser and program that had it.
+
+## A private sandbox sleeps through strangers
+
+On a public sandbox, any visit wakes it, a crawler's included. **A private sandbox is woken only by a request
+that carries a link.** Everything else is answered by Fibre while the sandbox stays asleep, so background noise
+from the internet costs you nothing.
+
+A visitor with a link gets the same experience as on a public sandbox: the first request wakes the sandbox and is
+answered by the app, [still running where it was](/sandboxes/sleep-and-wake).
+
+## Make it public again
+
+Private and public are a switch you can flip at any time. The addresses stay the same.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre update "$SBX" --public    # anybody with the address
+fibre update "$SBX" --private   # links only again
+```
+
+```typescript title="TypeScript" run
+await sbx.update({ private: false }); // anybody with the address
+await sbx.update({ private: true }); // links only again
+console.log(sbx.private); // true
+```
+
+```python title="Python" run
+sbx.update(private=False)  # anybody with the address
+sbx.update(private=True)  # links only again
+print(sbx.private)  # True
+```
+
+```bash title="curl" run
+curl -sS -o /dev/null -X PATCH "$FIBRE_API_URL/v1/sandboxes/$SBX" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" -d '{"private": false}'
+
+curl -sS -X PATCH "$FIBRE_API_URL/v1/sandboxes/$SBX" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" -d '{"private": true}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "private": true
+}
+```
+</Accordion>
+
+The links you made keep working through the switch. While a sandbox is public they are simply not needed.
+
+## Ideas to build on
+
+- **A preview per customer.** Your product builds an app for each user in its own sandbox. Create the sandboxes
+  private and show each user their own app through a link your backend makes for their session.
+- **Review links for pull requests.** Post a link that works for a few days on each pull request. Reviewers click
+  it; the rest of the internet gets a `401`.
+- **Internal tools without a VPN.** Run a database UI, a notebook or an admin panel in a sandbox, private, and
+  open it from anywhere with `fibre open my-app`, which makes a one-hour link for you and opens it.
+- **A demo for one prospect.** Send a link that expires after the call, with a note that says who it was for.
+- **Private webhooks while you develop.** Point a service at a private sandbox and nobody else can reach the
+  handler you are still writing.
+
+## Good to know
+
+| | |
+|---|---|
+| What private covers | The sandbox's main address and every published port's address |
+| Still open to you | The API, the CLI and [SSH](/connect/ssh) use your API key and SSH keys as before |
+| A link works for | 24 hours unless you say otherwise: `--expires 1h`, `7d`, up to a year |
+| Where the link goes | `?fibre_link=…` on any path, or the `x-fibre-link` header |
+| Without a link | `401`: a page for a browser, JSON with `code: "link_required"` for a program |
+| Links per sandbox | 50 live at a time. Expired and revoked links do not count |
+| Who can use a link | Whoever has it, until it expires or you revoke it. Send it like a password |
+| Copies | A [fork](/use-cases/parallel) of a private sandbox made with the CLI is private too |
+| Signing people in | A link opens the door. For accounts and roles inside your app, add your own sign-in as usual |
+
+<Tip>
+**Start private, share on purpose.** Create every sandbox that is not meant for the public with `--private`.
+Nothing is exposed while you build, and `fibre share` is one command when you want somebody to look.
+</Tip>
+
+## Clean up
+
+<CodeGroup>
+```bash title="CLI" run
+fibre delete "$SBX"
+```
+
+```typescript title="TypeScript" run
+await sbx.delete();
+```
+
+```python title="Python" run
+sbx.delete()
+```
+
+```bash title="curl" run
+curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Public URLs and ports" icon="globe" href="/connect/public-urls">
+    Serve an app from a sandbox and publish more ports.
+  </Card>
+  <Card title="Preview environments" icon="code-pull-request" href="/use-cases/dev-server">
+    A preview per pull request, from a repo.
+  </Card>
+  <Card title="A sandbox per user" icon="users" href="/use-cases/sandbox-per-user">
+    One private environment for each of your users.
+  </Card>
+  <Card title="Secrets" icon="key" href="/production/secrets">
+    Keys your agents can use but never see.
+  </Card>
+</CardGroup>
