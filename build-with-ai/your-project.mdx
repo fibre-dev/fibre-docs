@@ -96,6 +96,26 @@ fibre cp my-app:/work/my-app ../my-app-from-fibre
 </Step>
 </Steps>
 
+## Give it tasks from your terminal
+
+Once the agent is signed in, you can also hand it tasks without opening a shell. `fibre prompt` runs the agent in
+your project's folder, shows its steps as it works, and continues the same conversation the next time:
+
+```bash title="Terminal" norun reason="needs your own signed-in agent"
+fibre prompt my-app "make the tests pass"
+fibre prompt my-app "now update the changelog"     # continues the conversation
+fibre prompt my-app --agent codex "fix the lint errors"
+fibre prompt my-app --new "review the README"
+```
+
+The agent runs as the sandbox's user without stopping to ask for permission, so it never waits for an answer: the
+sandbox is its boundary. It works in the only folder in `/work`, or the one you pass with `--dir`. To use an API key
+instead of your account, store it once with `fibre secret set ANTHROPIC_API_KEY` (Codex: `CODEX_API_KEY`) and add
+`--secret ANTHROPIC_API_KEY`. `--detach` starts it in the background; `fibre logs` follows it.
+
+To work on the same files from your editor, `fibre ssh my-app --config` adds the sandbox to VS Code and Cursor as
+`my-app.fibre`: see [SSH and code editors](/connect/ssh).
+
 ## What it costs
 
 A `medium` sandbox costs **$0.030 for each hour it is awake**, and nothing for compute while it sleeps. Your Claude

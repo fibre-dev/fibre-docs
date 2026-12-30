@@ -177,6 +177,7 @@ To let a coding agent use sandboxes through tools instead of commands, add Fibre
 | `fibre exec <sandbox> -- <cmd>` | Run a command in a sandbox |
 | `fibre shell <sandbox>` | Open an interactive shell |
 | `fibre ssh <sandbox>` | SSH into it: a shell, or one command after `--`; `--config` names it `<sandbox>.fibre` for other tools |
+| `fibre prompt <sandbox> <task>` | Give Claude Code (or Codex, `--agent codex`) in it a task and watch its steps; continues the conversation |
 | `fibre port-forward <sandbox> <ports...>` | Open its ports on your computer's `localhost` |
 | `fibre ssh-key add`, `list`, `remove` | Your SSH keys, for `ssh` from a computer without the CLI |
 | `fibre cp <from> <to>` | Copy files and folders in and out |
