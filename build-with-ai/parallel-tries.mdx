@@ -1,0 +1,156 @@
+---
+title: "Parallel tries"
+sidebarTitle: "Parallel tries"
+icon: "code-branch"
+description: "Give one task to several copies of a sandbox at once, each starting from the same live state, compare the results running side by side, and keep the one you like. The sandbox you keep is still your sandbox."
+---
+
+A hard task has more than one way through, and an agent picks one. If it picks badly you run it again, in an
+environment that the first attempt already changed.
+
+**With Fibre you try several ways at once.** One command copies your sandbox, files, memory and running
+programs, gives the agent in each copy the same task, and shows you the results next to each other. Each try is a
+whole sandbox with its own address, so you can open three versions of your app in three tabs. Then you keep one.
+
+| What you get | How |
+|---|---|
+| **Several attempts for one wait** | `fibre prompt my-app --tries 3 "…"` runs them at the same time |
+| **Every try starts where you are** | Each copy has the sandbox's files, its memory and its running programs: the dev server is already up, the database already loaded |
+| **Results you can use, not only read** | Each try has its own URL, its own server, its own database. Open them side by side |
+| **The winner becomes your sandbox** | `fibre keep my-app 2`: the same name, URL, secrets and keys, now holding what try 2 made |
+| **Nothing is lost** | Where your sandbox was is saved first. `fibre rewind` brings it back |
+
+## Try three ways at once
+
+```bash title="Terminal" norun reason="runs an agent with your own account"
+fibre prompt my-app --tries 3 "make the checkout page load faster"
+# checkpoint turn-4 · undo this turn with: fibre rewind my-app
+# 3 copies of my-app, each where it is now: my-app-try-1, my-app-try-2, my-app-try-3
+# [1] ▸ Bash  npm run build
+# [2] ▸ Edit  src/checkout.tsx
+# [3] ▸ Bash  npm test
+# ...
+#
+# TRY  RESULT  TIME   COST   CHANGED            LOOK
+# 1    done    4m 2s  $0.41  6 files, +88 −40   https://sbx-1f….fibre.run
+# 2    done    2m 9s  $0.22  2 files, +12 −3    https://sbx-8a….fibre.run
+# 3    failed  5m 0s  $0.57  11 files, +301 −9  https://sbx-c4….fibre.run
+```
+
+Your own sandbox is untouched while the tries work. Look at each one the way you would look at any sandbox:
+
+```bash title="Terminal" norun reason="uses the tries of the example above"
+fibre exec my-app-try-2 -- git -C /work/project diff     # what it changed
+fibre url my-app-try-2                                    # open it in a browser
+fibre ssh my-app-try-2                                    # or go in and look around
+fibre tries my-app                                        # the list again
+```
+
+## Keep the one you like
+
+```bash title="Terminal" norun reason="uses the tries of the example above"
+fibre keep my-app 2
+# my-app is now what try 2 made. 3 tries deleted.
+# Where it was is saved as cp-5: fibre rewind my-app cp-5 undoes this.
+```
+
+`my-app` is still `my-app`: the same URL, the same published ports, the same secrets and API keys, the same
+schedules. What it holds is now what try 2 holds, down to the programs that were running there. The other tries are
+deleted, and so is try 2 itself: its work lives on in your sandbox.
+
+Changed your mind? Keeping a try is a [rewind](/sandboxes/checkpoints) away from undone.
+
+## Build it into your own product
+
+Tries are two calls you already know and one new one: copy a sandbox, work in each copy, and **adopt** the one
+you choose. This example runs as it is, with a shell command standing in for your agent.
+
+<Steps>
+<Step title="A sandbox with something in it">
+
+<CodeGroup>
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+const sbx = await Sandbox.create({ lifetime: 900, labels: { docs: "tries" } });
+await sbx.run("mkdir -p /work && echo original > /work/idea.txt");
+```
+
+```python title="Python" run
+from fibre import Sandbox
+
+sbx = Sandbox.create(lifetime=900, labels={"docs": "tries"})
+sbx.run("mkdir -p /work && echo original > /work/idea.txt")
+```
+</CodeGroup>
+</Step>
+<Step title="Three copies, each where the sandbox is now, each doing its own thing">
+
+<CodeGroup>
+```typescript title="TypeScript" run
+const snap = await sbx.snapshot({ name: `tries-${Date.now()}` });
+const tries = await Promise.all([1, 2, 3].map(() => Sandbox.create({ snapshot: snap.name, lifetime: 900 })));
+await Promise.all(tries.map((t, i) => t.run(`echo "idea ${i + 1}" > /work/idea.txt`)));
+```
+
+```python title="Python" run
+import time
+
+snap = sbx.snapshot(name=f"tries-{int(time.time())}")
+tries = [Sandbox.create(snapshot=snap.name, lifetime=900) for _ in range(3)]
+for i, t in enumerate(tries):
+    t.run(f'echo "idea {i + 1}" > /work/idea.txt')
+```
+</CodeGroup>
+</Step>
+<Step title="Adopt the second one">
+The sandbox becomes what that try is now. Its ID and address do not change.
+
+<CodeGroup>
+```typescript title="TypeScript" run
+const kept = await sbx.adopt(tries[1]);
+console.log((await sbx.run("cat /work/idea.txt")).stdout); // idea 2
+console.log(kept.undo); // the checkpoint that holds where the sandbox was
+```
+
+```python title="Python" run
+kept = sbx.adopt(tries[1])
+print(sbx.run("cat /work/idea.txt").stdout)  # idea 2
+print(kept["undo"])  # the checkpoint that holds where the sandbox was
+```
+</CodeGroup>
+</Step>
+<Step title="Delete the tries">
+
+<CodeGroup>
+```typescript title="TypeScript" run
+await Promise.all(tries.map((t) => t.delete()));
+await snap.delete();
+await sbx.delete();
+```
+
+```python title="Python" run
+for t in tries:
+    t.delete()
+snap.delete()
+sbx.delete()
+```
+</CodeGroup>
+</Step>
+</Steps>
+
+Over the API, adopting is one call: `POST /v1/sandboxes/{id}/adopt` with `{"from": "sbx-…"}`.
+
+## Good to know
+
+- **Two to five tries** for one prompt. For more, copy the sandbox with [`fibre fork`](/sdks/cli) and give each
+  copy its task.
+- **You pay for the tries while they work.** Each is a sandbox: it sleeps when idle like any other, and `fibre keep`
+  deletes them. `fibre tries my-app --delete` deletes them without keeping one.
+- **Tries share nothing.** A try that drops its database drops its own. Your sandbox and the other tries are not
+  touched.
+- **Each try has your sandbox's secrets** the way your sandbox has them: protected keys stay
+  [out of every copy](/production/secrets).
+- **On the `vm` runtime**, start tries and keep one between commands: a copy is taken when no command is running
+  in the sandbox.
+- **`--detach`** starts the tries and returns at once; `fibre tries my-app` shows them, `fibre logs` follows one.

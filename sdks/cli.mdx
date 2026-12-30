@@ -188,6 +188,7 @@ To let a coding agent use sandboxes through tools instead of commands, add Fibre
 | `fibre schedule add`, `list`, `run`, `remove` | Run a command in a sandbox on a schedule: see [Schedules](/sandboxes/schedules) |
 | `fibre fork <sandbox> [name]` | Copy a running sandbox, with its memory, into new sandboxes (`--count` for several) |
 | `fibre checkpoint <sandbox> [name]`, `checkpoints`, `rewind <sandbox> [name]` | [Checkpoints and rewind](/sandboxes/checkpoints): save a sandbox as it is, and go back to it in place; `fibre prompt` takes a checkpoint before every turn |
+| `fibre prompt <sandbox> --tries N "…"`, `fibre tries <sandbox>`, `fibre keep <sandbox> <n>` | [Parallel tries](/build-with-ai/parallel-tries): one task given to N copies of the sandbox at once, each with its own address; keep one and the sandbox becomes what it made |
 | `fibre secret set`, `import`, `list`, `delete` | [Secrets](/production/secrets), protected by default: `--host` where a key is sent, `--direct` for a value in the sandbox; give one to a sandbox with `fibre create --secret NAME` or to a command with `fibre exec --secret NAME` |
 | `fibre secret update` | [Limit what a key can do](/production/secrets#limit-what-a-key-can-do), without giving its value again: `--read-only`, `--allow "POST /v1/messages"`, `--deny "DELETE /**"`, `--remove` one rule, `--any-request` for none; `--per-minute` and `--per-day` cap how often each sandbox uses it (`--no-cap`) |
 | `fibre secret show`, `block`, `unblock` | How a sandbox uses its secrets, and taking one away from a sandbox at once |

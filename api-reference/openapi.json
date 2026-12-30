@@ -9339,6 +9339,128 @@
           }
         }
       }
+    },
+    "/v1/sandboxes/{id}/adopt": {
+      "post": {
+        "tags": [
+          "Sandboxes"
+        ],
+        "summary": "Adopt another sandbox's state",
+        "operationId": "adopt-another-sandboxs-state",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Make this sandbox what another of your sandboxes is now, in place: its files, memory and kept programs, under this sandbox's name, URL, secrets and keys. For keeping one of several tries: copy a sandbox, let each copy work, then adopt the one you choose. The other sandbox keeps running. A checkpoint of this sandbox's present is taken first and named in `undo`. Guide: [parallel tries](/build-with-ai/parallel-tries).",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "adopted_from": {
+                      "type": "string"
+                    },
+                    "checkpoint": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "why": {
+                          "type": "string",
+                          "enum": [
+                            "user",
+                            "prompt",
+                            "rewind"
+                          ],
+                          "description": "user: you took it; prompt: taken before an agent's turn; rewind: the state a rewind left, to undo it"
+                        },
+                        "note": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "created_at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "why",
+                        "note",
+                        "created_at"
+                      ],
+                      "additionalProperties": true,
+                      "description": "The checkpoint of this sandbox that holds the adopted state"
+                    },
+                    "undo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "adopted_from",
+                    "checkpoint",
+                    "undo",
+                    "status"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "from": {
+                    "type": "string",
+                    "pattern": "^sbx-[0-9a-f]{10}$",
+                    "description": "The sandbox whose state this one takes: its ID. It keeps running"
+                  }
+                },
+                "required": [
+                  "from"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
     }
   },
   "tags": [

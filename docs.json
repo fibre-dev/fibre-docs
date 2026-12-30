@@ -173,7 +173,8 @@
               "build-with-ai/your-project",
               "build-with-ai/claude-code",
               "build-with-ai/codex",
-              "build-with-ai/opencode"
+              "build-with-ai/opencode",
+              "build-with-ai/parallel-tries"
             ]
           },
           {
@@ -242,7 +243,8 @@
               "POST /v1/sandboxes/{id}/checkpoints",
               "GET /v1/sandboxes/{id}/checkpoints",
               "DELETE /v1/sandboxes/{id}/checkpoints/{name}",
-              "POST /v1/sandboxes/{id}/rewind"
+              "POST /v1/sandboxes/{id}/rewind",
+              "POST /v1/sandboxes/{id}/adopt"
             ]
           },
           {
