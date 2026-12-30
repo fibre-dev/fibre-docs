@@ -25,6 +25,7 @@ These are the events Fibre can send you:
 | `sandbox.crashed` | Its main program died, or it ran out of disk | `name`, `reason` |
 | `sandbox.deleted` | It was deleted, or its lifetime ended | `name`, `reason` |
 | `sandbox.flagged` | Its network traffic broke the [acceptable use policy](https://fibre.dev/acceptable-use/) and was blocked, or the sandbox was stopped | `name`, `reason` (`mining` or `scanning`), `detail` (what was seen, in words), `action` (`blocked` or `stopped`), `blocked_until` |
+| `secret.refused` | A sandbox made a request outside [what a secret may be used for](/production/secrets#limit-what-a-key-can-do), or past its cap. Sent for the first one, then at most once a minute for that sandbox and secret | `name`, `secret`, `method`, `host`, `path`, `reason`, `count` (the refusals this event stands for) |
 | `build.succeeded` | An image build finished | `build_id`, `image` (`build/<build_id>`, to pass to a sandbox) |
 | `build.failed` | An image build failed | `build_id`, `error` |
 | `ping` | You asked for a test | `webhook_id` |

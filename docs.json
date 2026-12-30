@@ -253,6 +253,7 @@
               "PATCH /v1/secrets/{name}",
               "DELETE /v1/secrets/{name}",
               "GET /v1/sandboxes/{id}/secrets",
+              "GET /v1/sandboxes/{id}/secrets/log",
               "POST /v1/sandboxes/{id}/secrets/{name}/block",
               "DELETE /v1/sandboxes/{id}/secrets/{name}/block"
             ]

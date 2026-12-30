@@ -188,8 +188,10 @@ To let a coding agent use sandboxes through tools instead of commands, add Fibre
 | `fibre schedule add`, `list`, `run`, `remove` | Run a command in a sandbox on a schedule: see [Schedules](/sandboxes/schedules) |
 | `fibre fork <sandbox> [name]` | Copy a running sandbox, with its memory, into new sandboxes (`--count` for several) |
 | `fibre secret set`, `import`, `list`, `delete` | [Secrets](/production/secrets), protected by default: `--host` where a key is sent, `--direct` for a value in the sandbox; give one to a sandbox with `fibre create --secret NAME` or to a command with `fibre exec --secret NAME` |
-| `fibre secret update` | [Limit what a key can do](/production/secrets#limit-what-a-key-can-do), without giving its value again: `--read-only`, `--allow "POST /v1/messages"`, `--deny "DELETE /**"`, `--remove` one rule, `--any-request` for none |
+| `fibre secret update` | [Limit what a key can do](/production/secrets#limit-what-a-key-can-do), without giving its value again: `--read-only`, `--allow "POST /v1/messages"`, `--deny "DELETE /**"`, `--remove` one rule, `--any-request` for none; `--per-minute` and `--per-day` cap how often each sandbox uses it (`--no-cap`) |
 | `fibre secret show`, `block`, `unblock` | How a sandbox uses its secrets, and taking one away from a sandbox at once |
+| `fibre secret log <sandbox> [NAME]` | [What an agent did with a key](/production/secrets#see-what-an-agent-did-with-a-key): each request and each refusal; `--refused`, `--since 1h`, `-n`, `-f` to follow |
+| `fibre secret check <sandbox>` | [Is it me or Fibre?](/production/secrets#check-that-a-sandboxs-keys-work) From inside the sandbox: each key is in place, reaches its service, and is trusted by the sandbox's tools; `--json`, exits 1 with what to change |
 | `fibre key create`, `list`, `revoke` | API keys |
 | `fibre usage` | Your spending and your plan's limits |
 | `fibre mcp add <agent>`, `mcp config` | Give a coding agent Fibre's tools: see [MCP server and skill](/build-with-ai/mcp-server) |

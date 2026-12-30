@@ -1226,6 +1226,32 @@
                               },
                               "maxItems": 20,
                               "description": "Requests the key is never added to, such as \"DELETE /**\". A deny rule wins over an allow rule"
+                            },
+                            "per_minute": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The most requests one sandbox may send with the key in a minute. Past it Fibre answers 429 with retry-after until the minute is over. null takes the cap off"
+                            },
+                            "per_day": {
+                              "anyOf": [
+                                {
+                                  "type": "integer",
+                                  "minimum": 1,
+                                  "maximum": 1000000
+                                },
+                                {
+                                  "type": "null"
+                                }
+                              ],
+                              "description": "The most requests one sandbox may send with the key in 24 hours. null takes the cap off"
                             }
                           },
                           "required": [
@@ -1298,6 +1324,32 @@
                           },
                           "maxItems": 20,
                           "description": "Requests the key is never added to, such as \"DELETE /**\". A deny rule wins over an allow rule"
+                        },
+                        "per_minute": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The most requests one sandbox may send with the key in a minute. Past it Fibre answers 429 with retry-after until the minute is over. null takes the cap off"
+                        },
+                        "per_day": {
+                          "anyOf": [
+                            {
+                              "type": "integer",
+                              "minimum": 1,
+                              "maximum": 1000000
+                            },
+                            {
+                              "type": "null"
+                            }
+                          ],
+                          "description": "The most requests one sandbox may send with the key in 24 hours. null takes the cap off"
                         }
                       },
                       "required": [
@@ -1515,6 +1567,12 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "per_minute": {
+                            "type": "integer"
+                          },
+                          "per_day": {
+                            "type": "integer"
                           }
                         },
                         "required": [
@@ -2050,6 +2108,12 @@
                             "items": {
                               "type": "string"
                             }
+                          },
+                          "per_minute": {
+                            "type": "integer"
+                          },
+                          "per_day": {
+                            "type": "integer"
                           }
                         },
                         "required": [
@@ -5265,6 +5329,32 @@
                     },
                     "maxItems": 20,
                     "description": "Requests the key is never added to, such as \"DELETE /**\". A deny rule wins over an allow rule"
+                  },
+                  "per_minute": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The most requests one sandbox may send with the key in a minute. Past it Fibre answers 429 with retry-after until the minute is over. null takes the cap off"
+                  },
+                  "per_day": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The most requests one sandbox may send with the key in 24 hours. null takes the cap off"
                   }
                 },
                 "required": [
@@ -5328,6 +5418,28 @@
                       },
                       "description": "Requests the value is never added to; a deny rule wins"
                     },
+                    "per_minute": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The most requests one sandbox may send with it in a minute, or null"
+                    },
+                    "per_day": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The most requests one sandbox may send with it in 24 hours, or null"
+                    },
                     "version": {
                       "type": "integer",
                       "description": "How many times the secret's value was set."
@@ -5356,6 +5468,8 @@
                     "read_only",
                     "allow",
                     "deny",
+                    "per_minute",
+                    "per_day",
                     "version",
                     "last_used_at",
                     "created_at",
@@ -5462,6 +5576,28 @@
                             },
                             "description": "Requests the value is never added to; a deny rule wins"
                           },
+                          "per_minute": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The most requests one sandbox may send with it in a minute, or null"
+                          },
+                          "per_day": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The most requests one sandbox may send with it in 24 hours, or null"
+                          },
                           "version": {
                             "type": "integer",
                             "description": "How many times the secret's value was set."
@@ -5490,6 +5626,8 @@
                           "read_only",
                           "allow",
                           "deny",
+                          "per_minute",
+                          "per_day",
                           "version",
                           "last_used_at",
                           "created_at",
@@ -5601,6 +5739,28 @@
                       },
                       "description": "Requests the value is never added to; a deny rule wins"
                     },
+                    "per_minute": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The most requests one sandbox may send with it in a minute, or null"
+                    },
+                    "per_day": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The most requests one sandbox may send with it in 24 hours, or null"
+                    },
                     "version": {
                       "type": "integer",
                       "description": "How many times the secret's value was set."
@@ -5629,6 +5789,8 @@
                     "read_only",
                     "allow",
                     "deny",
+                    "per_minute",
+                    "per_day",
                     "version",
                     "last_used_at",
                     "created_at",
@@ -5746,7 +5908,7 @@
             "description": "The sandbox's ID (`sbx-…`)."
           }
         ],
-        "description": "Change what a protected secret may be used for (`read_only`, `allow`, `deny`), or where it goes (`hosts`, `headers`), **without giving its value again**. Each field given replaces what the secret has; an empty list takes the rules of that kind off; fields left out stay as they are. Running sandboxes follow on their next request. A request outside a secret's rules is answered by Fibre with a `403` that names the rule to add, and is never sent to the service. Guide: [limit what a key can do](/production/secrets#limit-what-a-key-can-do).",
+        "description": "Change what a protected secret may be used for (`read_only`, `allow`, `deny`), how often each sandbox may use it (`per_minute`, `per_day`; `null` takes a cap off), or where it goes (`hosts`, `headers`), **without giving its value again**. Each field given replaces what the secret has; an empty list takes the rules of that kind off; fields left out stay as they are. Running sandboxes follow on their next request. A request outside a secret's rules is answered by Fibre with a `403` that names the rule to add, and is never sent to the service. Guide: [limit what a key can do](/production/secrets#limit-what-a-key-can-do).",
         "requestBody": {
           "required": true,
           "content": {
@@ -5798,6 +5960,32 @@
                     },
                     "maxItems": 20,
                     "description": "Requests the key is never added to, such as \"DELETE /**\". A deny rule wins over an allow rule"
+                  },
+                  "per_minute": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The most requests one sandbox may send with the key in a minute. Past it Fibre answers 429 with retry-after until the minute is over. null takes the cap off"
+                  },
+                  "per_day": {
+                    "anyOf": [
+                      {
+                        "type": "integer",
+                        "minimum": 1,
+                        "maximum": 1000000
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The most requests one sandbox may send with the key in 24 hours. null takes the cap off"
                   }
                 },
                 "additionalProperties": false
@@ -5856,6 +6044,28 @@
                       },
                       "description": "Requests the value is never added to; a deny rule wins"
                     },
+                    "per_minute": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The most requests one sandbox may send with it in a minute, or null"
+                    },
+                    "per_day": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ],
+                      "description": "The most requests one sandbox may send with it in 24 hours, or null"
+                    },
                     "version": {
                       "type": "integer"
                     },
@@ -5881,6 +6091,8 @@
                     "read_only",
                     "allow",
                     "deny",
+                    "per_minute",
+                    "per_day",
                     "version",
                     "last_used_at",
                     "created_at",
@@ -8285,6 +8497,28 @@
                             },
                             "description": "Requests the value is never added to; a deny rule wins"
                           },
+                          "per_minute": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The most requests this sandbox may send with it in a minute, or null"
+                          },
+                          "per_day": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "The most requests this sandbox may send with it in 24 hours, or null"
+                          },
                           "narrowed_to": {
                             "anyOf": [
                               {
@@ -8304,12 +8538,34 @@
                                     "items": {
                                       "type": "string"
                                     }
+                                  },
+                                  "per_minute": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
+                                  },
+                                  "per_day": {
+                                    "anyOf": [
+                                      {
+                                        "type": "integer"
+                                      },
+                                      {
+                                        "type": "null"
+                                      }
+                                    ]
                                   }
                                 },
                                 "required": [
                                   "read_only",
                                   "allow",
-                                  "deny"
+                                  "deny",
+                                  "per_minute",
+                                  "per_day"
                                 ],
                                 "additionalProperties": false
                               },
@@ -8355,6 +8611,8 @@
                           "read_only",
                           "allow",
                           "deny",
+                          "per_minute",
+                          "per_day",
                           "narrowed_to",
                           "scope",
                           "blocked",
@@ -8505,6 +8763,187 @@
                     "id",
                     "secret",
                     "blocked"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/secrets/log": {
+      "get": {
+        "tags": [
+          "Secrets"
+        ],
+        "summary": "Read a sandbox's request log",
+        "operationId": "read-a-sandboxs-request-log",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "description": "only this secret's requests",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "refused",
+            "in": "query",
+            "required": false,
+            "description": "1: only the requests Fibre answered itself",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "description": "only requests after this time (ISO 8601)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "only requests before this time (ISO 8601): the last `at` of a page gives the next one",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "how many (100; at most 1,000)",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "What this sandbox did with its protected secrets: each request a secret was added to, and each request Fibre answered itself (`refused`: `rule` outside the secret's rules, `cap` past its cap, `misplaced` with the key where it is not added), newest first. Each line has the time, the secret, the method, host and path, and the answer's status. It never holds a header, a body, a query string or a value. Kept 30 days; gone with the sandbox. Guide: [see what an agent did with a key](/production/secrets#see-what-an-agent-did-with-a-key).",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "requests": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string",
+                            "description": "When the request was made"
+                          },
+                          "secret": {
+                            "type": "string",
+                            "description": "The secret the request carried"
+                          },
+                          "method": {
+                            "type": "string"
+                          },
+                          "host": {
+                            "type": "string"
+                          },
+                          "path": {
+                            "type": "string",
+                            "description": "The request's path, without its query string"
+                          },
+                          "kind": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "query",
+                                  "mutation"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "For a GraphQL request whose body a rule had read: whether it only reads"
+                          },
+                          "status": {
+                            "type": "integer",
+                            "description": "The service's answer; for a refused request, Fibre's own (403, 429 or 400)"
+                          },
+                          "refused": {
+                            "anyOf": [
+                              {
+                                "type": "string",
+                                "enum": [
+                                  "rule",
+                                  "cap",
+                                  "misplaced"
+                                ]
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ],
+                            "description": "rule: outside what the secret may be used for; cap: past the secret's cap for this sandbox; misplaced: the key was sent where it is not added (a URL, another header, another host); null: the request went out with the key"
+                          },
+                          "reason": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "Why it was refused, in a few words"
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "secret",
+                          "method",
+                          "host",
+                          "path",
+                          "kind",
+                          "status",
+                          "refused",
+                          "reason"
+                        ],
+                        "additionalProperties": true
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "requests",
+                    "has_more"
                   ],
                   "additionalProperties": true
                 }
