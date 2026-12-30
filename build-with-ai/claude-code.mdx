@@ -12,8 +12,18 @@ it needs, and nothing it does can touch your computer.
 Between tasks, the sandbox sleeps with its memory and files. The next task then finds the agent, its session and its
 work exactly where they were.
 
-**Before you start**, set your Fibre API key in `FIBRE_API_KEY` and `FIBRE_API_URL=https://api.fibre.dev`. For the
-steps where Claude Code talks to Claude, you also need an Anthropic API key in `ANTHROPIC_API_KEY`.
+**Before you start**, set your Fibre API key in `FIBRE_API_KEY` and `FIBRE_API_URL=https://api.fibre.dev`.
+
+Then store your Anthropic API key once, as a [protected secret](/production/secrets). The CLI asks for it without
+showing it:
+
+```bash title="Terminal" norun reason="asks for your own key"
+fibre secret set ANTHROPIC_API_KEY
+# ANTHROPIC_API_KEY set (version 1): protected. Only api.anthropic.com receives it; sandboxes hold a stand-in, never the value.
+```
+
+**Your key never enters the sandbox.** Claude Code works with a stand-in, and Fibre adds the real key only on its
+requests to Anthropic's API.
 
 ## Start a sandbox
 
@@ -114,50 +124,52 @@ curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/exec" \
 ```
 </Accordion>
 
-A private repository works the same way. Use a token in the URL, or write a deploy key into the sandbox.
+A private repository works the same way. Store a `GITHUB_TOKEN` as a [secret](/production/secrets), name it on the
+command with `--secret GITHUB_TOKEN`, and `git clone` over HTTPS works with nothing else to set up.
 
 ## Run a task
 
-The task is passed in `TASK`, and the key in `ANTHROPIC_API_KEY`. Both are given to this one command only (there is
-more about the key [below](#the-api-key)). `--allowedTools` lists what Claude Code may do without asking for
+The task is passed in `TASK`, and the key by the name of the secret you stored. Both are given to this one command
+only (there is more about the key [below](#your-key-stays-out-of-the-sandbox)). `--allowedTools` lists what Claude Code may do without asking for
 permission. Since nobody is there to answer its questions, anything not on that list is simply refused.
 
 <CodeGroup>
-```bash title="CLI" norun reason="needs your Anthropic API key"
+```bash title="CLI" norun reason="uses the key you stored"
 fibre exec "$SBX" --cwd /work/repo --timeout 30m \
-  --env ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" --env TASK="Rewrite the README as a short project description with a usage section." \
+  --secret ANTHROPIC_API_KEY --env TASK="Rewrite the README as a short project description with a usage section." \
   -- '~/.local/bin/claude -p "$TASK" --allowedTools "Read,Edit,Bash"'
 ```
 
-```typescript title="TypeScript" norun reason="needs your Anthropic API key"
+```typescript title="TypeScript" norun reason="uses the key you stored"
 const task = await sbx.run(
   ["sh", "-c", 'cd /work/repo && ~/.local/bin/claude -p "$TASK" --allowedTools "Read,Edit,Bash" --output-format json'],
   {
-    env: { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!, TASK: "Rewrite the README as a short project description with a usage section." },
+    secrets: ["ANTHROPIC_API_KEY"], env: { TASK: "Rewrite the README as a short project description with a usage section." },
     timeout: 1800,
   },
 );
 console.log(JSON.parse(task.stdout).result);
 ```
 
-```python title="Python" norun reason="needs your Anthropic API key"
+```python title="Python" norun reason="uses the key you stored"
 import json
-import os
 
 task = sbx.run(
     ["sh", "-c", 'cd /work/repo && ~/.local/bin/claude -p "$TASK" --allowedTools "Read,Edit,Bash" --output-format json'],
-    env={"ANTHROPIC_API_KEY": os.environ["ANTHROPIC_API_KEY"], "TASK": "Rewrite the README as a short project description with a usage section."},
+    secrets=["ANTHROPIC_API_KEY"], env={"TASK": "Rewrite the README as a short project description with a usage section."},
     timeout=1800,
 )
 print(json.loads(task.stdout)["result"])
 ```
 
-```bash title="curl" norun reason="needs your Anthropic API key"
-jq -n --arg key "$ANTHROPIC_API_KEY" '{
-  command: ["sh", "-c", "cd /work/repo && ~/.local/bin/claude -p \"$TASK\" --allowedTools \"Read,Edit,Bash\" --output-format json"],
-  env: {ANTHROPIC_API_KEY: $key, TASK: "Rewrite the README as a short project description with a usage section."}
-}' | curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
-  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" -d @-
+```bash title="curl" norun reason="uses the key you stored"
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{
+    "command": ["sh", "-c", "cd /work/repo && ~/.local/bin/claude -p \"$TASK\" --allowedTools \"Read,Edit,Bash\" --output-format json"],
+    "secrets": ["ANTHROPIC_API_KEY"],
+    "env": {"TASK": "Rewrite the README as a short project description with a usage section."}
+  }'
 ```
 </CodeGroup>
 
@@ -206,34 +218,36 @@ command wakes it, and the repository, the installed agent and Claude Code's own 
 there. `--continue` picks up the conversation exactly where it stopped:
 
 <CodeGroup>
-```bash title="CLI" norun reason="needs your Anthropic API key"
-fibre exec "$SBX" --cwd /work/repo --timeout 30m --env ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" --env TASK="Now add a contributing section." \
+```bash title="CLI" norun reason="uses the key you stored"
+fibre exec "$SBX" --cwd /work/repo --timeout 30m --secret ANTHROPIC_API_KEY --env TASK="Now add a contributing section." \
   -- '~/.local/bin/claude -p "$TASK" --continue --allowedTools "Read,Edit,Bash"'
 ```
 
-```typescript title="TypeScript" norun reason="needs your Anthropic API key"
+```typescript title="TypeScript" norun reason="uses the key you stored"
 const again = await Sandbox.get(sbx.id);
 const next = await again.run(
   ["sh", "-c", 'cd /work/repo && ~/.local/bin/claude -p "$TASK" --continue --allowedTools "Read,Edit,Bash" --output-format json'],
-  { env: { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!, TASK: "Now add a contributing section." }, timeout: 1800 },
+  { secrets: ["ANTHROPIC_API_KEY"], env: { TASK: "Now add a contributing section." }, timeout: 1800 },
 );
 ```
 
-```python title="Python" norun reason="needs your Anthropic API key"
+```python title="Python" norun reason="uses the key you stored"
 again = Sandbox.get(sbx.id)
 nxt = again.run(
     ["sh", "-c", 'cd /work/repo && ~/.local/bin/claude -p "$TASK" --continue --allowedTools "Read,Edit,Bash" --output-format json'],
-    env={"ANTHROPIC_API_KEY": os.environ["ANTHROPIC_API_KEY"], "TASK": "Now add a contributing section."},
+    secrets=["ANTHROPIC_API_KEY"], env={"TASK": "Now add a contributing section."},
     timeout=1800,
 )
 ```
 
-```bash title="curl" norun reason="needs your Anthropic API key"
-jq -n --arg key "$ANTHROPIC_API_KEY" '{
-  command: ["sh", "-c", "cd /work/repo && ~/.local/bin/claude -p \"$TASK\" --continue --allowedTools \"Read,Edit,Bash\" --output-format json"],
-  env: {ANTHROPIC_API_KEY: $key, TASK: "Now add a contributing section."}
-}' | curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
-  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" -d @-
+```bash title="curl" norun reason="uses the key you stored"
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{
+    "command": ["sh", "-c", "cd /work/repo && ~/.local/bin/claude -p \"$TASK\" --continue --allowedTools \"Read,Edit,Bash\" --output-format json"],
+    "secrets": ["ANTHROPIC_API_KEY"],
+    "env": {"TASK": "Now add a contributing section."}
+  }'
 ```
 </CodeGroup>
 
@@ -241,17 +255,27 @@ To continue a particular session rather than the most recent one, use `--resume 
 past the lifetime it was given, extend or remove it with `sbx.update({ lifetime })`. Read more in
 [sleep, wake and lifetime](/sandboxes/sleep-and-wake).
 
-## The API key
+## Your key stays out of the sandbox
 
-Claude Code needs your Anthropic API key, so it is worth understanding exactly where that key goes:
+While it works, Claude Code runs tests, install scripts and code from the repository, and any of them can read its
+environment. On Fibre that is fine, because **your Anthropic key is never there**:
 
-- **Only the command you give it to can see it**, along with the programs that command starts. Other commands in
-  the sandbox do not get it, Fibre does not write it into the sandbox's files, and Fibre's API never returns it.
-- **Everything Claude Code runs while it works can read it**, including tests, install scripts and code in the
-  repository. Treat the key as visible to that repository's code. Use a key you can revoke, with a spending limit,
-  and avoid giving a high-spending key to a sandbox that runs code you do not trust.
-- **Do not put the key in the sandbox's own environment** (`env` in the SDK, or `env_vars` in the API, when you
-  create the sandbox). Every command in the sandbox would then get it.
+- **The sandbox holds a stand-in.** Inside the sandbox, `ANTHROPIC_API_KEY` is a value that works only from this
+  sandbox and only for Anthropic's API. Fibre adds your real key on the way out, on requests to `api.anthropic.com`
+  and nowhere else.
+- **Nothing to steal, nothing to clean up.** A script that prints the environment gets the stand-in, and so does a
+  log, a snapshot or a fork. Anywhere else, the stand-in opens nothing.
+- **One command, or the whole sandbox.** `secrets` on a command gives the stand-in to that command alone, as on
+  this page. To give it to every command, name the secret when you create the sandbox:
+  `fibre create --secret ANTHROPIC_API_KEY`.
+- **You stay in control while it runs.** Rotate the key by setting the secret again, cut one sandbox off with
+  `fibre secret block`, and see how often the key was used with `fibre secret show`. Each takes effect on the next
+  request, with no restart.
+
+On a Claude subscription, make a token on your own computer with `claude setup-token` and store it as
+`CLAUDE_CODE_OAUTH_TOKEN`. It is protected the same way.
+
+[Secrets](/production/secrets) has the whole story: your own services, GitHub tokens, files and `.env` imports.
 
 ## Delete it
 

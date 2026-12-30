@@ -14,8 +14,18 @@ can carry on in the same session.
 
 This page shows the whole process, from an empty sandbox to a finished change.
 
-**Before you start**, set your Fibre API key in `FIBRE_API_KEY` and `FIBRE_API_URL=https://api.fibre.dev`. For
-the steps where Codex talks to its model, you also need an OpenAI API key in `CODEX_API_KEY`.
+**Before you start**, set your Fibre API key in `FIBRE_API_KEY` and `FIBRE_API_URL=https://api.fibre.dev`.
+
+Then store your OpenAI API key once, as a [protected secret](/production/secrets). The CLI asks for it without
+showing it:
+
+```bash title="Terminal" norun reason="asks for your own key"
+fibre secret set CODEX_API_KEY
+# CODEX_API_KEY set (version 1): protected. Only api.openai.com receives it; sandboxes hold a stand-in, never the value.
+```
+
+**Your key never enters the sandbox.** Codex works with a stand-in, and Fibre adds the real key only on its
+requests to OpenAI's API.
 
 ## Start a sandbox
 
@@ -119,44 +129,44 @@ By default, `codex exec` is only allowed to read files. Codex has a flag for run
 already isolated, `--dangerously-bypass-approvals-and-sandbox`, which lets it edit files and run commands freely.
 The Fibre sandbox is exactly that kind of machine, so whatever Codex does stays inside it.
 
-The key is passed as `CODEX_API_KEY`, to this one command only, as Codex's documentation recommends. There is more
-about the key [below](#the-api-key).
+The key is passed by the name of the secret you stored, `CODEX_API_KEY`, to this one command only, as Codex's
+documentation recommends. There is more about the key [below](#your-key-stays-out-of-the-sandbox).
 
 <CodeGroup>
-```bash title="CLI" norun reason="needs your OpenAI API key"
+```bash title="CLI" norun reason="uses the key you stored"
 fibre exec "$SBX" --cwd /work/repo --timeout 30m \
-  --env CODEX_API_KEY="$CODEX_API_KEY" --env TASK="Rewrite the README as a short project description with a usage section." \
+  --secret CODEX_API_KEY --env TASK="Rewrite the README as a short project description with a usage section." \
   -- 'codex exec --dangerously-bypass-approvals-and-sandbox "$TASK"'
 ```
 
-```typescript title="TypeScript" norun reason="needs your OpenAI API key"
+```typescript title="TypeScript" norun reason="uses the key you stored"
 const task = await sbx.run(
   ["sh", "-c", 'cd /work/repo && codex exec --dangerously-bypass-approvals-and-sandbox "$TASK"'],
   {
-    env: { CODEX_API_KEY: process.env.CODEX_API_KEY!, TASK: "Rewrite the README as a short project description with a usage section." },
+    secrets: ["CODEX_API_KEY"], env: { TASK: "Rewrite the README as a short project description with a usage section." },
     timeout: 1800,
   },
 );
 console.log(task.stdout); // Codex's final message
 ```
 
-```python title="Python" norun reason="needs your OpenAI API key"
-import os
-
+```python title="Python" norun reason="uses the key you stored"
 task = sbx.run(
     ["sh", "-c", 'cd /work/repo && codex exec --dangerously-bypass-approvals-and-sandbox "$TASK"'],
-    env={"CODEX_API_KEY": os.environ["CODEX_API_KEY"], "TASK": "Rewrite the README as a short project description with a usage section."},
+    secrets=["CODEX_API_KEY"], env={"TASK": "Rewrite the README as a short project description with a usage section."},
     timeout=1800,
 )
 print(task.stdout)  # Codex's final message
 ```
 
-```bash title="curl" norun reason="needs your OpenAI API key"
-jq -n --arg key "$CODEX_API_KEY" '{
-  command: ["sh", "-c", "cd /work/repo && codex exec --dangerously-bypass-approvals-and-sandbox \"$TASK\""],
-  env: {CODEX_API_KEY: $key, TASK: "Rewrite the README as a short project description with a usage section."}
-}' | curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
-  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" -d @-
+```bash title="curl" norun reason="uses the key you stored"
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{
+    "command": ["sh", "-c", "cd /work/repo && codex exec --dangerously-bypass-approvals-and-sandbox \"$TASK\""],
+    "secrets": ["CODEX_API_KEY"],
+    "env": {"TASK": "Rewrite the README as a short project description with a usage section."}
+  }'
 ```
 </CodeGroup>
 
@@ -203,51 +213,59 @@ next command wakes it up. Codex keeps its sessions on the sandbox's disk, so `co
 the most recent session, with everything Codex already learned about the repository.
 
 <CodeGroup>
-```bash title="CLI" norun reason="needs your OpenAI API key"
-fibre exec "$SBX" --cwd /work/repo --timeout 30m --env CODEX_API_KEY="$CODEX_API_KEY" --env TASK="Now add a contributing section." \
+```bash title="CLI" norun reason="uses the key you stored"
+fibre exec "$SBX" --cwd /work/repo --timeout 30m --secret CODEX_API_KEY --env TASK="Now add a contributing section." \
   -- 'codex exec resume --last --dangerously-bypass-approvals-and-sandbox "$TASK"'
 ```
 
-```typescript title="TypeScript" norun reason="needs your OpenAI API key"
+```typescript title="TypeScript" norun reason="uses the key you stored"
 const again = await Sandbox.get(sbx.id);
 const next = await again.run(
   ["sh", "-c", 'cd /work/repo && codex exec resume --last --dangerously-bypass-approvals-and-sandbox "$TASK"'],
-  { env: { CODEX_API_KEY: process.env.CODEX_API_KEY!, TASK: "Now add a contributing section." }, timeout: 1800 },
+  { secrets: ["CODEX_API_KEY"], env: { TASK: "Now add a contributing section." }, timeout: 1800 },
 );
 ```
 
-```python title="Python" norun reason="needs your OpenAI API key"
+```python title="Python" norun reason="uses the key you stored"
 again = Sandbox.get(sbx.id)
 nxt = again.run(
     ["sh", "-c", 'cd /work/repo && codex exec resume --last --dangerously-bypass-approvals-and-sandbox "$TASK"'],
-    env={"CODEX_API_KEY": os.environ["CODEX_API_KEY"], "TASK": "Now add a contributing section."},
+    secrets=["CODEX_API_KEY"], env={"TASK": "Now add a contributing section."},
     timeout=1800,
 )
 ```
 
-```bash title="curl" norun reason="needs your OpenAI API key"
-jq -n --arg key "$CODEX_API_KEY" '{
-  command: ["sh", "-c", "cd /work/repo && codex exec resume --last --dangerously-bypass-approvals-and-sandbox \"$TASK\""],
-  env: {CODEX_API_KEY: $key, TASK: "Now add a contributing section."}
-}' | curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
-  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" -d @-
+```bash title="curl" norun reason="uses the key you stored"
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{
+    "command": ["sh", "-c", "cd /work/repo && codex exec resume --last --dangerously-bypass-approvals-and-sandbox \"$TASK\""],
+    "secrets": ["CODEX_API_KEY"],
+    "env": {"TASK": "Now add a contributing section."}
+  }'
 ```
 </CodeGroup>
 
 To continue a particular session instead, use `codex exec resume <session id>`.
 
-## The API key
+## Your key stays out of the sandbox
 
-The agent needs your model provider's API key, so it is worth understanding exactly where that key goes:
+While it works, Codex runs tests, install scripts and code from the repository, and any of them can read its
+environment. On Fibre that is fine, because **your OpenAI key is never there**:
 
-- **Only the command you give it to can see it**, along with the programs that command starts. Other commands
-  in the sandbox do not get it, Fibre does not write it into the sandbox's files, and Fibre's API never returns
-  it.
-- **Everything Codex runs while it works can read it**, including tests, install scripts and code in the
-  repository. Treat it as
-  visible to that repository's code. Use a key you can revoke, with a spending limit.
-- **Do not put the key in the sandbox's own environment** (`env` in the SDK, or `env_vars` in the API, when you
-  create the sandbox). Every command in the sandbox would then get it.
+- **The sandbox holds a stand-in.** Inside the sandbox, `CODEX_API_KEY` is a value that works only from this
+  sandbox and only for OpenAI's API. Fibre adds your real key on the way out, on requests to `api.openai.com` and
+  nowhere else.
+- **Nothing to steal, nothing to clean up.** A script that prints the environment gets the stand-in, and so does a
+  log, a snapshot or a fork. Anywhere else, the stand-in opens nothing.
+- **One command, or the whole sandbox.** `secrets` on a command gives the stand-in to that command alone, as on
+  this page. To give it to every command, name the secret when you create the sandbox:
+  `fibre create --secret CODEX_API_KEY`.
+- **You stay in control while it runs.** Rotate the key by setting the secret again, cut one sandbox off with
+  `fibre secret block`, and see how often the key was used with `fibre secret show`. Each takes effect on the next
+  request, with no restart.
+
+[Secrets](/production/secrets) has the whole story: your own services, GitHub tokens, files and `.env` imports.
 
 ## Delete it
 
