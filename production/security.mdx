@@ -50,18 +50,21 @@ the sandbox never sees it at all.
 
 ### Users inside a sandbox
 
-Commands run as `root` inside the sandbox. That is root of the sandbox's own machine, which is isolated from Fibre's
-hosts and from every other sandbox, so it can install packages and change any file in the sandbox, and nothing
-beyond it.
+In Fibre's default image, commands, shells, SSH and coding agents run as `user`, an ordinary user with its home in
+`/home/user`, who can become root with `sudo` and no password. Root is root of the sandbox's own machine, which is
+isolated from Fibre's hosts and from every other sandbox: it can install packages and change any file in the sandbox,
+and nothing beyond it. The ordinary user is for the tools: agents that refuse to run as root, such as Claude Code
+without its permission prompts, run as their makers intend. It is not a security boundary inside the sandbox; the
+boundary is the sandbox itself.
 
-Some programs refuse to run as root, and sometimes you want a tool to have less power than the agent that started
-it. Create an ordinary user in the sandbox and run those commands as that user:
+Use `sudo` for anything that needs root, and add other users the same way:
 
 <CodeGroup>
 ```bash title="CLI" run
 SBX=$(fibre create --lifetime 5m --label docs=security --json | jq -r .id)
-fibre exec "$SBX" -- whoami                                         # root
-fibre exec "$SBX" -- sh -c 'useradd -m app && su app -c whoami'      # app
+fibre exec "$SBX" -- whoami                                                 # user
+fibre exec "$SBX" -- sudo whoami                                            # root
+fibre exec "$SBX" -- sh -c 'sudo useradd -m app && sudo -u app whoami'      # app
 fibre delete "$SBX"
 ```
 
@@ -69,8 +72,9 @@ fibre delete "$SBX"
 import { Sandbox } from "@fibre-dev/sdk";
 
 const sbx = await Sandbox.create({ lifetime: 300, labels: { docs: "security" } });
-console.log((await sbx.run("whoami")).stdout); // root
-console.log((await sbx.run("useradd -m app && su app -c whoami")).stdout); // app
+console.log((await sbx.run("whoami")).stdout); // user
+console.log((await sbx.run("sudo whoami")).stdout); // root
+console.log((await sbx.run("sudo useradd -m app && sudo -u app whoami")).stdout); // app
 await sbx.delete();
 ```
 
@@ -78,8 +82,9 @@ await sbx.delete();
 from fibre import Sandbox
 
 sbx = Sandbox.create(lifetime=300, labels={"docs": "security"})
-print(sbx.run("whoami").stdout)  # root
-print(sbx.run("useradd -m app && su app -c whoami").stdout)  # app
+print(sbx.run("whoami").stdout)  # user
+print(sbx.run("sudo whoami").stdout)  # root
+print(sbx.run("sudo useradd -m app && sudo -u app whoami").stdout)  # app
 sbx.delete()
 ```
 
@@ -87,7 +92,7 @@ sbx.delete()
 SBX=$(curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" -H "Authorization: Bearer $FIBRE_API_KEY" \
   -H "Content-Type: application/json" -d '{"lifetime_sec": 300, "labels": {"docs": "security"}}' | jq -r .id)
 curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/exec" -H "Authorization: Bearer $FIBRE_API_KEY" \
-  -H "Content-Type: application/json" -d '{"command": ["sh", "-c", "useradd -m app && su app -c whoami"]}'
+  -H "Content-Type: application/json" -d '{"command": ["sh", "-c", "sudo useradd -m app && sudo -u app whoami"]}'
 curl -sS -o /dev/null -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer $FIBRE_API_KEY"
 ```
 </CodeGroup>
@@ -100,6 +105,8 @@ curl -sS -o /dev/null -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authoriza
 }
 ```
 </Accordion>
+
+An image of your own runs as the user its `USER` names, root if it names none.
 
 ### Network
 

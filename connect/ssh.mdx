@@ -18,10 +18,11 @@ fibre create --name my-app
 fibre ssh my-app
 ```
 
-To run one command instead of a shell, put it after `--`. Its output and its exit code are the command's own:
+To run one command instead of a shell, put it after `--`. Its output and its exit code are the command's own. You sign in as the sandbox's own user, `user` in Fibre's default
+image (`sudo` for root):
 
 ```bash title="Terminal" norun reason="needs SSH on your own machine"
-fibre ssh my-app -- ls /root
+fibre ssh my-app -- ls ~
 ```
 
 The first time, the CLI **makes an SSH key** for this computer, adds it to your account, and checks Fibre's host key
@@ -36,9 +37,9 @@ that speaks SSH can reach it by that name, without the CLI:
 fibre ssh my-app --config
 
 ssh my-app.fibre                          # a shell
-scp report.csv my-app.fibre:/root/        # copy a file in
-rsync -a ./src/ my-app.fibre:/root/src/   # sync a folder, sending only what changed
-git clone my-app.fibre:/root/repo.git     # git over SSH
+scp report.csv my-app.fibre:/work/        # copy a file in
+rsync -a ./src/ my-app.fibre:/work/src/   # sync a folder, sending only what changed
+git clone my-app.fibre:/work/repo.git     # git over SSH
 ```
 
 The CLI writes its entries to a file of its own and adds one `Include` line at the top of `~/.ssh/config`. Run
@@ -49,7 +50,7 @@ The CLI writes its entries to a file of its own and adds one `Include` line at t
 1. Run `fibre ssh my-app --config`.
 2. In VS Code, install the **Remote - SSH** extension. Cursor has it built in.
 3. Open the command palette and choose **Remote-SSH: Connect to Host…**, then **`my-app.fibre`**.
-4. Open a folder in the sandbox, such as `/root`.
+4. Open a folder in the sandbox, such as `/work` or your home, `/home/user`.
 
 The editor installs its server in the sandbox the first time, then works as on any remote machine: its terminal,
 extensions and debugger run in the sandbox, and the ports your app opens are forwarded to your computer.
