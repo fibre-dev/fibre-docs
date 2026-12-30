@@ -288,7 +288,7 @@ Here is what a sandbox keeps while it sleeps:
 | | Across a sleep |
 |---|---|
 | **Memory** | Kept: variables, caches, loaded models and datasets |
-| **Processes** | Kept on `vm`. On `standard`: the sandbox's main program and everything started with `keep` |
+| **Processes** | Kept on `vm`. On `standard`: the sandbox's main program, everything started with `keep`, and, with Fibre's default image, everything started over SSH or from `fibre shell` |
 | **Files** | Kept, including open files and their positions |
 | **Browser** | Kept: tabs, logins, cookies, the page you were on |
 | **Its address** | The same `url` and the same `id` |
@@ -298,8 +298,9 @@ Here is what a sandbox keeps while it sleeps:
 <Note>
 There is one difference between the two [runtimes](/sandboxes/runtimes). On `standard`, a program you started
 with a plain exec or command, and which is still running when the sandbox goes to sleep, is **not** there after
-the wake. So start anything that should keep running with `keep: true`. On `vm`, every process is kept, and you
-do not need to think about it.
+the wake. So start anything that should keep running with `keep: true`. With Fibre's default image, programs
+started over SSH or from `fibre shell`, such as an agent in `tmux`, are kept too. On `vm`, every process is kept,
+and you do not need to think about it.
 </Note>
 
 ### Connections to other services

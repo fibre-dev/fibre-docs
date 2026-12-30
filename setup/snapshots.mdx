@@ -389,8 +389,9 @@ fibre fork my-app                     # my-app-copy
 fibre fork my-app try --count 3       # try-1, try-2 and try-3
 ```
 
-A copy has the processes a snapshot keeps: on `vm` every running program; on `standard` the sandbox's main program
-and the programs started with `keep` (see [what sleep keeps](/sandboxes/sleep-and-wake)). The snapshot stays in
+A copy has the processes a snapshot keeps: on `vm` every running program; on `standard` the sandbox's main program,
+the programs started with `keep` and, with Fibre's default image, those started over SSH or from `fibre shell` (see
+[what sleep keeps](/sandboxes/sleep-and-wake)). The snapshot stays in
 your account, since the copies start from it; delete it with `fibre snapshot delete` once you no longer need them.
 
 ## Errors

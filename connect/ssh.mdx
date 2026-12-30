@@ -81,9 +81,9 @@ Connecting to a sleeping sandbox wakes it, with its files and running programs a
   let the sandbox sleep after its idle timeout.
 - **A port forward with nothing passing through lets it sleep.** The next request through the forward wakes it, so
   you can leave `fibre port-forward` running.
-- Programs you start in `tmux` or in the background keep running after you disconnect. On `vm` they carry on after
-  every sleep. On `standard`, start a program that must outlive a sleep with `fibre exec --detach --keep`, or use
-  `vm`: see [what sleep keeps](/sandboxes/sleep-and-wake).
+- Programs you start in `tmux` or in the background keep running after you disconnect, and carry on when it wakes,
+  on both runtimes with Fibre's default image. With an image of your own on `standard`, start a program that must
+  outlive a sleep with `fibre exec --detach --keep`: see [what sleep keeps](/sandboxes/sleep-and-wake).
 
 ## Connect without the CLI
 
