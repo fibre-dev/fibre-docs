@@ -8962,6 +8962,383 @@
           }
         }
       }
+    },
+    "/v1/sandboxes/{id}/checkpoints": {
+      "post": {
+        "tags": [
+          "Sandboxes"
+        ],
+        "summary": "Take a checkpoint",
+        "operationId": "take-a-checkpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Save the sandbox as it is now: files, memory and the programs kept running. It keeps running. A sleeping sandbox's checkpoint is the state it sleeps on. Yours are kept until deleted (20 a sandbox); of the automatic ones (`why: prompt`, and those a rewind leaves) the newest 10. Guide: [checkpoints and rewind](/sandboxes/checkpoints).",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "why": {
+                      "type": "string",
+                      "enum": [
+                        "user",
+                        "prompt",
+                        "rewind"
+                      ],
+                      "description": "user: you took it; prompt: taken before an agent's turn; rewind: the state a rewind left, to undo it"
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "created_at": {
+                      "type": "string"
+                    },
+                    "id": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "name",
+                    "why",
+                    "note",
+                    "created_at",
+                    "id"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "name": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+                    "description": "Its name, such as before-migration. Left out: turn-N for an agent's turn, cp-N otherwise"
+                  },
+                  "why": {
+                    "type": "string",
+                    "enum": [
+                      "user",
+                      "prompt"
+                    ],
+                    "description": "user (the default): kept until you delete it. prompt: taken before an agent's turn; the newest 10 automatic ones are kept"
+                  },
+                  "note": {
+                    "type": "string",
+                    "maxLength": 200,
+                    "description": "A few words shown with it in the list, such as the task given to the agent"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Sandboxes"
+        ],
+        "summary": "List a sandbox's checkpoints",
+        "operationId": "list-a-sandboxs-checkpoints",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "The sandbox's checkpoints, newest first. Guide: [checkpoints and rewind](/sandboxes/checkpoints).",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "checkpoints": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "why": {
+                            "type": "string",
+                            "enum": [
+                              "user",
+                              "prompt",
+                              "rewind"
+                            ],
+                            "description": "user: you took it; prompt: taken before an agent's turn; rewind: the state a rewind left, to undo it"
+                          },
+                          "note": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "created_at": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "why",
+                          "note",
+                          "created_at"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "checkpoints"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/checkpoints/{name}": {
+      "delete": {
+        "tags": [
+          "Sandboxes"
+        ],
+        "summary": "Delete a checkpoint",
+        "operationId": "delete-a-checkpoint",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The checkpoint's name."
+          }
+        ],
+        "description": "Delete one checkpoint of the sandbox. Guide: [checkpoints and rewind](/sandboxes/checkpoints).",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "deleted": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "deleted"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/rewind": {
+      "post": {
+        "tags": [
+          "Sandboxes"
+        ],
+        "summary": "Rewind a sandbox",
+        "operationId": "rewind-a-sandbox",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "Take the sandbox back to a checkpoint (the newest when `to` is left out), in place: the same sandbox, name, URL, secrets and keys, with the files, memory and kept programs it had then. A checkpoint of the present is taken first and named in `undo`: a rewind to it undoes this one. The sandbox is never started empty instead: if it cannot be brought back, the state it had is kept (`rewind_failed`). Guide: [checkpoints and rewind](/sandboxes/checkpoints).",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "rewound_to": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string"
+                        },
+                        "why": {
+                          "type": "string",
+                          "enum": [
+                            "user",
+                            "prompt",
+                            "rewind"
+                          ],
+                          "description": "user: you took it; prompt: taken before an agent's turn; rewind: the state a rewind left, to undo it"
+                        },
+                        "note": {
+                          "type": [
+                            "string",
+                            "null"
+                          ]
+                        },
+                        "created_at": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "why",
+                        "note",
+                        "created_at"
+                      ],
+                      "additionalProperties": true
+                    },
+                    "undo": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The checkpoint of the state just left: rewind to it to undo this. null when none could be taken"
+                    },
+                    "status": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "rewound_to",
+                    "undo",
+                    "status"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "to": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,62}$",
+                    "description": "The checkpoint to go back to; the newest when left out"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      }
     }
   },
   "tags": [

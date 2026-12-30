@@ -1,0 +1,322 @@
+---
+title: "Checkpoints and rewind"
+sidebarTitle: "Checkpoints and rewind"
+icon: "clock-rotate-left"
+description: "Save a sandbox as it is, files, memory and running programs, and go back to it in place. Fibre takes a checkpoint before every agent turn, so anything an agent does is one command to undo."
+---
+
+An agent's own undo brings back the files it edited. It does not bring back what it did through the shell: the
+dependencies it reinstalled, the database it migrated, the folder it deleted, the server it killed.
+
+**Fibre rewinds the whole machine.** A checkpoint holds a sandbox's files, its memory and its running programs.
+A rewind puts all of that back, in place, in moments. The sandbox stays the same sandbox: the same name,
+the same URL, the same secrets and keys.
+
+| What you get | How |
+|---|---|
+| **An undo for every agent turn** | `fibre prompt` takes a checkpoint before each turn. `fibre rewind my-app` takes the sandbox back to it |
+| **Save points of your own** | `fibre checkpoint my-app before-migration` before anything risky |
+| **The whole machine, not only files** | Files, installed packages, databases in the sandbox, memory, and the programs you keep running |
+| **Fast and small** | Taken while the sandbox keeps running; a checkpoint stores only what changed since the last one |
+| **A rewind you can undo** | The present is saved first, every time. Changed your mind? Rewind to that |
+| **The same sandbox afterwards** | Name, URL, published ports, secrets, labels and API keys do not change |
+
+## Undo an agent's turn
+
+Give an agent a task with [`fibre prompt`](/build-with-ai/claude-code). Before the agent starts, Fibre takes a
+checkpoint and tells you how to come back:
+
+```bash title="Terminal" norun reason="runs an agent with your own account"
+fibre prompt my-app "upgrade the project to the new framework version"
+# checkpoint turn-7 · undo this turn with: fibre rewind my-app
+# Claude Code in /work/project
+# ▸ Bash  rm -rf node_modules && npm install
+# ...
+
+fibre rewind my-app
+# my-app is back at turn-7 (4m ago).
+# Where it was is saved as cp-3: fibre rewind my-app cp-3 undoes this.
+```
+
+Every turn has its own checkpoint, so you can go back further than the last one:
+
+```bash title="Terminal" norun reason="uses the sandbox of the example above"
+fibre checkpoints my-app
+# NAME     WHEN     WHY
+# turn-7   4m ago   before a prompt: "upgrade the project to the new framework version"
+# turn-6   31m ago  before a prompt: "add the billing page"
+# turn-5   1h ago   before a prompt: "make the tests pass"
+
+fibre rewind my-app turn-6
+```
+
+## See it: break a sandbox, then bring it back
+
+This example makes a small project, takes a checkpoint, destroys the project, and rewinds. Run it yourself.
+
+<Steps>
+<Step title="Start a sandbox and make something worth keeping">
+
+<CodeGroup>
+```bash title="CLI" run
+SBX=$(fibre create --lifetime 15m --label docs=checkpoints --json | jq -r .id)
+fibre exec "$SBX" -- sh -c 'mkdir -p /work/project && echo "print(42)" > /work/project/app.py && echo ready > /tmp/state'
+```
+
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+const sbx = await Sandbox.create({ lifetime: 900, labels: { docs: "checkpoints" } });
+await sbx.run('mkdir -p /work/project && echo "print(42)" > /work/project/app.py && echo ready > /tmp/state');
+```
+
+```python title="Python" run
+from fibre import Sandbox
+
+sbx = Sandbox.create(lifetime=900, labels={"docs": "checkpoints"})
+sbx.run('mkdir -p /work/project && echo "print(42)" > /work/project/app.py && echo ready > /tmp/state')
+```
+
+```bash title="curl" run capture=SBX=.id
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"lifetime_sec": 900, "labels": {"docs": "checkpoints"}}'
+```
+</CodeGroup>
+</Step>
+<Step title="Take a checkpoint">
+The sandbox keeps running while it is taken.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre checkpoint "$SBX" good
+# checkpoint good of sbx-… taken. Go back to it with: fibre rewind sbx-… good
+```
+
+```typescript title="TypeScript" run
+await sbx.checkpoint("good");
+```
+
+```python title="Python" run
+sbx.checkpoint("good")
+```
+
+```bash title="curl" run
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/checkpoints" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"name": "good"}'
+```
+</CodeGroup>
+</Step>
+<Step title="Break it">
+
+<CodeGroup>
+```bash title="CLI" run
+fibre exec "$SBX" -- sh -c 'rm -rf /work/project; echo broken > /tmp/state; cat /tmp/state; ls /work'
+# broken
+```
+
+```typescript title="TypeScript" run
+const broken = await sbx.run("rm -rf /work/project; echo broken > /tmp/state; cat /tmp/state; ls /work");
+console.log(broken.stdout); // broken
+```
+
+```python title="Python" run
+broken = sbx.run("rm -rf /work/project; echo broken > /tmp/state; cat /tmp/state; ls /work")
+print(broken.stdout)  # broken
+```
+
+```bash title="curl" run
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/exec" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"command": ["sh", "-c", "rm -rf /work/project; echo broken > /tmp/state; cat /tmp/state"]}'
+```
+</CodeGroup>
+</Step>
+<Step title="Rewind">
+The project is back, and so is everything else.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre rewind "$SBX" good -y
+# sbx-… is back at good (6s ago).
+# Where it was is saved as cp-1: fibre rewind sbx-… cp-1 undoes this.
+
+fibre exec "$SBX" -- sh -c 'cat /tmp/state; ls /work/project'
+# ready
+# app.py
+```
+
+```typescript title="TypeScript" run
+const back = await sbx.rewind("good");
+console.log(back.rewound_to.name, back.undo); // good cp-1
+
+const now = await sbx.run("cat /tmp/state; ls /work/project");
+console.log(now.stdout); // ready, app.py
+```
+
+```python title="Python" run
+back = sbx.rewind("good")
+print(back["rewound_to"]["name"], back["undo"])  # good cp-1
+
+now = sbx.run("cat /tmp/state; ls /work/project")
+print(now.stdout)  # ready, app.py
+```
+
+```bash title="curl" run
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/rewind" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"to": "good"}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "rewound_to": {
+    "name": "good",
+    "why": "user"
+  },
+  "status": "running"
+}
+```
+</Accordion>
+</Step>
+</Steps>
+
+## Take a checkpoint before anything risky
+
+A migration, an upgrade, a mass rename, a script you did not write. One line before, one line if it goes wrong:
+
+```bash title="Terminal" norun reason="uses a sandbox of your own"
+fibre checkpoint my-app before-migration
+fibre exec my-app -- ./migrate.sh
+fibre rewind my-app before-migration      # only if you need it
+```
+
+Your agent does the same. With the Fibre skill installed (`fibre skill install`, see [the CLI](/sdks/cli)), an
+agent takes a checkpoint before a change that is hard to take back, and offers the rewind when it goes wrong.
+
+## List and delete checkpoints
+
+<CodeGroup>
+```bash title="CLI" run
+fibre checkpoints "$SBX"
+# NAME  WHEN    WHY
+# cp-1  8s ago  before going back to good
+# good  14s ago you
+```
+
+```typescript title="TypeScript" run
+for (const c of await sbx.checkpoints()) console.log(c.name, c.why, c.created_at);
+```
+
+```python title="Python" run
+for c in sbx.checkpoints():
+    print(c["name"], c["why"], c["created_at"])
+```
+
+```bash title="curl" run
+curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX/checkpoints" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+| Why | Taken | Kept |
+|---|---|---|
+| `user` | By you, with `fibre checkpoint` or the API | Until you delete it; 20 a sandbox |
+| `prompt` | Before each `fibre prompt` turn | The newest 10 automatic ones |
+| `rewind` | Before each rewind: the state you left | With the automatic ones |
+
+Delete one with `fibre checkpoints my-app --delete before-migration` (`sbx.deleteCheckpoint(name)`,
+`sbx.delete_checkpoint(name)`). All of a sandbox's checkpoints go with it when you delete the sandbox.
+
+## What comes back
+
+| | After a rewind |
+|---|---|
+| Files, installed packages, databases inside the sandbox | As they were at the checkpoint |
+| Memory | As it was: a loaded dataset is loaded, a session is where it was |
+| Programs started with [`--keep`](/sandboxes/running-commands) and the sandbox's own first program | Running, with the memory they had |
+| Name, URL, published ports, secrets, labels, API keys, size | Unchanged: they belong to the sandbox, not to a moment |
+
+- **Keep the programs you want back.** Start a dev server or a worker with `--keep`. That is what carries it
+  through a sleep, and through a rewind too.
+- **On the `vm` runtime, take checkpoints between commands.** A checkpoint there is taken when no command is
+  running. `fibre prompt` takes its checkpoint before the agent starts, and tells you when a running command
+  means there is none for that turn. The default runtime takes one at any moment.
+- **A rewind reaches what is in the sandbox.** A commit already pushed, an email already sent, a row written to a
+  database somewhere else are outside it. For those, give the agent [a key that can only
+  read](/production/secrets#limit-what-a-key-can-do), and a rewind covers the rest.
+
+## Give your users an undo button
+
+A product that gives each user a sandbox can offer undo for the whole environment, not only for files its own
+agent tracked. Take a checkpoint before each agent step, and call `rewind` when the user clicks undo:
+
+<CodeGroup>
+```typescript title="TypeScript" norun reason="part of your own product's code"
+// before each step of your agent
+const cp = await sbx.checkpoint({ note: userMessage.slice(0, 80) });
+
+// when the user clicks "undo"
+await sbx.rewind(cp.name);
+```
+
+```python title="Python" norun reason="part of your own product's code"
+# before each step of your agent
+cp = sbx.checkpoint(note=user_message[:80])
+
+# when the user clicks "undo"
+sbx.rewind(cp["name"])
+```
+</CodeGroup>
+
+## Checkpoint or snapshot?
+
+Both hold a running sandbox with its memory. They answer different questions.
+
+| | Checkpoint | [Snapshot](/setup/snapshots) |
+|---|---|---|
+| For | Going **back**: undo in one sandbox | Starting **new** sandboxes from a prepared state |
+| Restores | In place: the same sandbox | Into a new sandbox, as many as you like |
+| Lives | With its sandbox | On its own, after the sandbox is gone |
+| Taken | By you, and before every agent turn | By you |
+
+## Clean up
+
+<CodeGroup>
+```bash title="CLI" run
+fibre delete "$SBX"
+```
+
+```typescript title="TypeScript" run
+await sbx.delete();
+```
+
+```python title="Python" run
+sbx.delete()
+```
+
+```bash title="curl" run
+curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+## Reference
+
+| | |
+|---|---|
+| Names | Lowercase letters, digits and `-`; left out, Fibre numbers them (`cp-1`, `turn-1`) |
+| Kept | 20 of your own a sandbox, and the newest 10 automatic ones |
+| Storage | A checkpoint counts toward your stored bytes like a snapshot, and stores only what changed since the last |
+| Sleeping sandbox | A checkpoint of it is the state it sleeps on; a rewind wakes it at the checkpoint |
+
+| Code | Meaning | What to do |
+|---|---|---|
+| `checkpoint_exists` | The sandbox has a checkpoint with this name | Choose another name, or delete it first |
+| `checkpoint_limit` | The sandbox has 20 checkpoints of your own | Delete one, then take the next |
+| `checkpoint_not_found` | No checkpoint has this name | `fibre checkpoints my-app` lists them |
+| `no_checkpoints` | A rewind with nothing to go back to | Take a checkpoint first |
+| `conflict` | On `vm`: a command is running; or the sandbox is starting or going to sleep | Take it between commands, or try again in a few seconds |
+| `snapshots_uploading` | Two checkpoints of this sandbox are still being stored | Try again in a few seconds |
+| `rewind_failed` | The sandbox could not be brought back just now | Try again shortly: the checkpoint and the state you left are kept |

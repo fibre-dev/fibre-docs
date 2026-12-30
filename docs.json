@@ -84,6 +84,7 @@
               "sandboxes/running-commands",
               "sandboxes/files",
               "sandboxes/sleep-and-wake",
+              "sandboxes/checkpoints",
               "sandboxes/schedules",
               "sandboxes/runtimes",
               "sandboxes/sizes"
@@ -233,6 +234,15 @@
               "POST /v1/sandboxes/{id}/browser",
               "DELETE /v1/sandboxes/{id}/browser",
               "POST /v1/sandboxes/{id}/desktop"
+            ]
+          },
+          {
+            "group": "Checkpoints and rewind",
+            "pages": [
+              "POST /v1/sandboxes/{id}/checkpoints",
+              "GET /v1/sandboxes/{id}/checkpoints",
+              "DELETE /v1/sandboxes/{id}/checkpoints/{name}",
+              "POST /v1/sandboxes/{id}/rewind"
             ]
           },
           {
