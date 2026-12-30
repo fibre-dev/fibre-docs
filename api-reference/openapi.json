@@ -20,7 +20,7 @@
       "bearer": {
         "type": "http",
         "scheme": "bearer",
-        "description": "An API key (fb_live_\u2026)"
+        "description": "An API key (fb_live_…)"
       }
     },
     "schemas": {
@@ -1179,12 +1179,87 @@
                   "secrets": {
                     "type": "array",
                     "items": {
-                      "type": "string",
-                      "maxLength": 255,
-                      "pattern": "^[A-Z_][A-Z0-9_]*$"
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 255,
+                          "pattern": "^[A-Z_][A-Z0-9_]*$"
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "secret": {
+                              "type": "string",
+                              "maxLength": 255,
+                              "pattern": "^[A-Z_][A-Z0-9_]*$"
+                            },
+                            "env": {
+                              "type": "string",
+                              "maxLength": 255,
+                              "pattern": "^[A-Z_][A-Z0-9_]*$"
+                            },
+                            "file": {
+                              "type": "string",
+                              "minLength": 2,
+                              "maxLength": 512
+                            }
+                          },
+                          "required": [
+                            "secret"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ]
                     },
                     "maxItems": 50,
-                    "description": "Stored secrets by name, given as environment variables. Up to 50; naming them needs a key with `secrets.read`, and a key bound to one sandbox cannot. In an answer: the names only."
+                    "description": "Stored secrets this sandbox gets, by name: as a variable of that name, or `{secret, env}` under another variable's name, or `{secret, file}` as a file at an absolute path, readable by the sandbox's user alone. A protected secret's variable or file holds its stand-in."
+                  },
+                  "secret_values": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "name": {
+                          "type": "string",
+                          "maxLength": 255,
+                          "pattern": "^[A-Z_][A-Z0-9_]*$"
+                        },
+                        "value": {
+                          "type": "string",
+                          "minLength": 1,
+                          "maxLength": 65536
+                        },
+                        "hosts": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 255
+                          },
+                          "minItems": 1,
+                          "maxItems": 20
+                        },
+                        "headers": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "minLength": 1,
+                            "maxLength": 64
+                          },
+                          "maxItems": 10
+                        },
+                        "direct": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "maxItems": 20,
+                    "description": "Secrets for this sandbox alone, never stored with your account's: for a product that gives each of its users a sandbox with that user's own keys. Each is kept as a stored secret would be (`hosts`, or a well-known name's own; `direct`), and is gone with the sandbox."
                   }
                 },
                 "additionalProperties": false
@@ -1363,6 +1438,28 @@
                     "desktop_expires_in": {
                       "type": "integer",
                       "description": "Seconds until the unopened desktop link expires."
+                    },
+                    "secret_bindings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "secret": {
+                            "type": "string"
+                          },
+                          "env": {
+                            "type": "string"
+                          },
+                          "file": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "secret"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Only when a secret is not simply under its own name: the variable (env) or the file each one fills"
                     }
                   },
                   "required": [
@@ -1391,7 +1488,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: The body does not match the route's schema; `details` names the fields; `needs_vm`: A listed need (`docker`, `fuse`, \u2026) runs only on runtime `vm`, but the runtime is `standard`; `init_needs_vm`: `init` (systemd as PID 1) runs only on runtime `vm`; `size_too_large`: The requested CPU and memory are larger than the largest size; `snapshot_fields_fixed`: A sandbox started from a snapshot takes these fields from the snapshot; `invalid_idempotency_key`: `Idempotency-Key` must be 1 to 255 printable characters without spaces",
+            "description": "`validation_failed`: The body does not match the route's schema; `details` names the fields; `needs_vm`: A listed need (`docker`, `fuse`, …) runs only on runtime `vm`, but the runtime is `standard`; `init_needs_vm`: `init` (systemd as PID 1) runs only on runtime `vm`; `size_too_large`: The requested CPU and memory are larger than the largest size; `snapshot_fields_fixed`: A sandbox started from a snapshot takes these fields from the snapshot; `invalid_idempotency_key`: `Idempotency-Key` must be 1 to 255 printable characters without spaces",
             "content": {
               "application/json": {
                 "schema": {
@@ -1736,7 +1833,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`), or the snapshot's name, key's or webhook's ID."
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
           }
         ],
         "responses": {
@@ -1861,6 +1958,28 @@
                       "type": "string",
                       "format": "uri",
                       "description": "Its public HTTPS address, serving `exposed_port`."
+                    },
+                    "secret_bindings": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "secret": {
+                            "type": "string"
+                          },
+                          "env": {
+                            "type": "string"
+                          },
+                          "file": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "secret"
+                        ],
+                        "additionalProperties": false
+                      },
+                      "description": "Only when a secret is not simply under its own name: the variable (env) or the file each one fills"
                     }
                   },
                   "required": [
@@ -1924,7 +2043,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`), or the snapshot's name, key's or webhook's ID."
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
           }
         ],
         "requestBody": {
@@ -2090,7 +2209,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`), or the snapshot's name, key's or webhook's ID."
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
           }
         ],
         "responses": {
@@ -2159,7 +2278,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`), or the snapshot's name, key's or webhook's ID."
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
           }
         ],
         "requestBody": {
@@ -2303,13 +2422,13 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           },
           {
             "name": "follow",
             "in": "query",
             "required": false,
-            "description": "`1` to start the command and stream its output in the same request: newline-delimited JSON, a first line `{\"event\": \"started\", \u2026}` with the command, then its output lines as from `GET \u2026/logs?follow=1`, the last one `{\"event\": \"end\", \u2026}`. A kept command (`keep`) answers with its JSON as without it.",
+            "description": "`1` to start the command and stream its output in the same request: newline-delimited JSON, a first line `{\"event\": \"started\", …}` with the command, then its output lines as from `GET …/logs?follow=1`, the last one `{\"event\": \"end\", …}`. A kept command (`keep`) answers with its JSON as without it.",
             "schema": {
               "type": "string",
               "enum": [
@@ -2557,7 +2676,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           }
         ],
         "responses": {
@@ -2719,7 +2838,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           },
           {
             "name": "cid",
@@ -2878,7 +2997,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           },
           {
             "name": "cid",
@@ -2977,7 +3096,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           },
           {
             "name": "cid",
@@ -3062,7 +3181,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           },
           {
             "name": "cid",
@@ -3136,7 +3255,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           },
           {
             "name": "cid",
@@ -3320,7 +3439,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           },
           {
             "name": "path",
@@ -3458,7 +3577,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           },
           {
             "name": "path",
@@ -3565,7 +3684,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           },
           {
             "name": "path",
@@ -3682,7 +3801,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           },
           {
             "name": "path",
@@ -3763,7 +3882,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           },
           {
             "name": "path",
@@ -3905,7 +4024,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`), or the snapshot's name, key's or webhook's ID."
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
           }
         ],
         "requestBody": {
@@ -4019,7 +4138,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`), or the snapshot's name, key's or webhook's ID."
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
           }
         ],
         "responses": {
@@ -4085,7 +4204,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`), or the snapshot's name, key's or webhook's ID."
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
           }
         ],
         "responses": {
@@ -4469,7 +4588,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           }
         ],
         "responses": {
@@ -4594,7 +4713,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           }
         ],
         "responses": {
@@ -4939,7 +5058,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`), or the snapshot's name, key's or webhook's ID."
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
           }
         ],
         "responses": {
@@ -5017,7 +5136,33 @@
                   "value": {
                     "type": "string",
                     "minLength": 1,
-                    "maxLength": 65536
+                    "maxLength": 65536,
+                    "description": "The value. It is never answered again."
+                  },
+                  "hosts": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 255
+                    },
+                    "minItems": 1,
+                    "maxItems": 20,
+                    "description": "Where the secret may be sent (api.example.com, or *.example.com for its subdomains). The sandbox holds a stand-in; Fibre adds the value to requests to these hosts only. Well-known names know theirs"
+                  },
+                  "headers": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 64
+                    },
+                    "maxItems": 10,
+                    "description": "Header names the service takes this key in, when it is not Authorization, x-api-key or another common one (for example x-shopify-access-token). Fibre adds the value there too"
+                  },
+                  "direct": {
+                    "type": "boolean",
+                    "description": "The value itself inside the sandbox, as an environment variable (a database password, an SSH key)"
                   }
                 },
                 "required": [
@@ -5041,9 +5186,38 @@
                       "type": "string",
                       "description": "Its name."
                     },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "protected",
+                        "direct"
+                      ],
+                      "description": "protected: the sandbox holds a stand-in and Fibre adds the value to requests to its hosts; direct: the value is in the sandbox"
+                    },
+                    "hosts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Where a protected secret may be sent"
+                    },
+                    "headers": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Header names of its own a protected secret is also added in, beside the common credential headers"
+                    },
                     "version": {
                       "type": "integer",
                       "description": "How many times the secret's value was set."
+                    },
+                    "last_used_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "When a sandbox last sent it (protected secrets)"
                     },
                     "created_at": {
                       "type": "string",
@@ -5056,7 +5230,11 @@
                   },
                   "required": [
                     "name",
+                    "mode",
+                    "hosts",
+                    "headers",
                     "version",
+                    "last_used_at",
                     "created_at",
                     "updated_at"
                   ],
@@ -5066,7 +5244,7 @@
             }
           },
           "400": {
-            "description": "`validation_failed`: The body does not match the route's schema; `details` names the fields",
+            "description": "`validation_failed`: the body does not match, or a host is not valid (a `*.` over names anybody can register is refused); `secret_hosts_required`: a name Fibre does not know needs `hosts` or `direct`",
             "content": {
               "application/json": {
                 "schema": {
@@ -5096,7 +5274,7 @@
             }
           }
         },
-        "description": "Store a secret, encrypted: create it, or replace its value, which makes a new version. The value is never answered again, by this call or any other. Names are UPPER_SNAKE_CASE; values up to 65,536 characters. Give it to sandboxes by name with `secrets`, on [Start a command](/api-reference/commands/start-a-command) or on [Create a sandbox](/api-reference/sandboxes/create-a-sandbox)."
+        "description": "Store a secret, encrypted: create it, or replace its value, which makes a new version that running sandboxes use on their next request. A new secret is **protected**: sandboxes hold a stand-in, and Fibre adds the value only to requests to its `hosts`. Well-known names (`ANTHROPIC_API_KEY`, `OPENAI_API_KEY`, `GITHUB_TOKEN` and others) know their hosts; any other name needs `hosts`, or `direct: true` for the value itself in the sandbox. Set again with a value alone, a secret keeps how it is kept. The value is never answered again. Guide: [secrets](/production/secrets)."
       },
       "get": {
         "tags": [
@@ -5121,9 +5299,38 @@
                             "type": "string",
                             "description": "Its name."
                           },
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "protected",
+                              "direct"
+                            ],
+                            "description": "protected: the sandbox holds a stand-in and Fibre adds the value to requests to its hosts; direct: the value is in the sandbox"
+                          },
+                          "hosts": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Where a protected secret may be sent"
+                          },
+                          "headers": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Header names of its own a protected secret is also added in, beside the common credential headers"
+                          },
                           "version": {
                             "type": "integer",
                             "description": "How many times the secret's value was set."
+                          },
+                          "last_used_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "When a sandbox last sent it (protected secrets)"
                           },
                           "created_at": {
                             "type": "string",
@@ -5136,13 +5343,16 @@
                         },
                         "required": [
                           "name",
+                          "mode",
+                          "hosts",
+                          "headers",
                           "version",
+                          "last_used_at",
                           "created_at",
                           "updated_at"
                         ],
                         "additionalProperties": true
-                      },
-                      "description": "Stored secrets by name, given as environment variables. Up to 50; naming them needs a key with `secrets.read`, and a key bound to one sandbox cannot. In an answer: the names only."
+                      }
                     }
                   },
                   "required": [
@@ -5192,7 +5402,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           }
         ],
         "responses": {
@@ -5207,9 +5417,38 @@
                       "type": "string",
                       "description": "Its name."
                     },
+                    "mode": {
+                      "type": "string",
+                      "enum": [
+                        "protected",
+                        "direct"
+                      ],
+                      "description": "protected: the sandbox holds a stand-in and Fibre adds the value to requests to its hosts; direct: the value is in the sandbox"
+                    },
+                    "hosts": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Where a protected secret may be sent"
+                    },
+                    "headers": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Header names of its own a protected secret is also added in, beside the common credential headers"
+                    },
                     "version": {
                       "type": "integer",
                       "description": "How many times the secret's value was set."
+                    },
+                    "last_used_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "When a sandbox last sent it (protected secrets)"
                     },
                     "created_at": {
                       "type": "string",
@@ -5222,7 +5461,11 @@
                   },
                   "required": [
                     "name",
+                    "mode",
+                    "hosts",
+                    "headers",
                     "version",
+                    "last_used_at",
                     "created_at",
                     "updated_at"
                   ],
@@ -5268,7 +5511,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`)."
+            "description": "The sandbox's ID (`sbx-…`)."
           }
         ],
         "responses": {
@@ -5576,7 +5819,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`), or the snapshot's name, key's or webhook's ID."
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
           }
         ],
         "responses": {
@@ -5635,7 +5878,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`), or the snapshot's name, key's or webhook's ID."
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
           }
         ],
         "responses": {
@@ -5693,7 +5936,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`), or the snapshot's name, key's or webhook's ID."
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
           }
         ],
         "responses": {
@@ -5752,7 +5995,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The sandbox's ID (`sbx-\u2026`), or the snapshot's name, key's or webhook's ID."
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
           }
         ],
         "responses": {
@@ -7605,6 +7848,266 @@
           }
         }
       }
+    },
+    "/v1/sandboxes/{id}/secrets": {
+      "get": {
+        "tags": [
+          "Secrets"
+        ],
+        "summary": "List a sandbox's secrets",
+        "operationId": "list-a-sandboxs-secrets",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "description": "The secrets this sandbox has: how each is kept, where it may go, whether it is blocked here, and how the sandbox has used it. `requests` counts the requests Fibre added the value to; `refused` counts requests where the key was sent somewhere it is not added (a URL, another header, another host). `scope` is `sandbox` for a secret given to this sandbox alone with `secret_values`. Never a value.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "secrets": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": {
+                            "type": "string"
+                          },
+                          "mode": {
+                            "type": "string",
+                            "enum": [
+                              "protected",
+                              "direct"
+                            ],
+                            "description": "How it is kept. `protected`: sandboxes hold a stand-in and Fibre adds the value only to requests to its hosts. `direct`: the value itself is in the sandbox."
+                          },
+                          "hosts": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Where a protected secret may be sent"
+                          },
+                          "headers": {
+                            "type": "array",
+                            "items": {
+                              "type": "string"
+                            },
+                            "description": "Header names of its own the secret is also added in, beside `Authorization`, `x-api-key` and the other common ones."
+                          },
+                          "scope": {
+                            "type": "string",
+                            "enum": [
+                              "organization",
+                              "sandbox"
+                            ],
+                            "description": "organization: a stored secret; sandbox: given to this sandbox alone when it was made (secret_values)"
+                          },
+                          "blocked": {
+                            "type": "boolean",
+                            "description": "Taken away from this sandbox with block"
+                          },
+                          "requests": {
+                            "type": "number",
+                            "description": "Requests of this sandbox the value was added to"
+                          },
+                          "refused": {
+                            "type": "number",
+                            "description": "Requests refused because the stand-in was sent where the value is not added (a URL, another header, another host)"
+                          },
+                          "last_used_at": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "When a sandbox last used it, or null."
+                          }
+                        },
+                        "required": [
+                          "name",
+                          "mode",
+                          "hosts",
+                          "headers",
+                          "scope",
+                          "blocked",
+                          "requests",
+                          "refused",
+                          "last_used_at"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "secrets"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/secrets/{name}/block": {
+      "post": {
+        "tags": [
+          "Secrets"
+        ],
+        "summary": "Block a secret for a sandbox",
+        "operationId": "block-a-secret-for-a-sandbox",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The secret's name."
+          }
+        ],
+        "description": "Take a protected secret away from one sandbox, at once: its requests no longer get the value, and neither do the sandbox's later copies. Other sandboxes that use the secret are not affected.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "secret": {
+                      "type": "string"
+                    },
+                    "blocked": {
+                      "type": "boolean",
+                      "const": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "secret",
+                    "blocked"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Secrets"
+        ],
+        "summary": "Unblock a secret for a sandbox",
+        "operationId": "unblock-a-secret-for-a-sandbox",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The secret's name."
+          }
+        ],
+        "description": "Give a blocked secret back to the sandbox, at once, with the stand-in its programs already hold.",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "secret": {
+                      "type": "string"
+                    },
+                    "blocked": {
+                      "type": "boolean",
+                      "const": false
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "secret",
+                    "blocked"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "tags": [
@@ -7630,7 +8133,7 @@
     },
     {
       "name": "Secrets",
-      "description": "Store secrets, encrypted, and give them to sandboxes by name: to one command, or to a whole sandbox. Values are write-only: once set, only the name, version and times come back. Guide: [secrets](/production/secrets)."
+      "description": "Store secrets and give them to sandboxes by name. A protected secret never enters a sandbox: its variable holds a stand-in, and Fibre adds the value only to requests to the secret's hosts. See how each sandbox uses its secrets, and take one away from a sandbox at once. Values are write-only. Guide: [secrets](/production/secrets)."
     },
     {
       "name": "API keys",

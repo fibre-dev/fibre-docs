@@ -187,7 +187,8 @@ To let a coding agent use sandboxes through tools instead of commands, add Fibre
 | `fibre snapshot create`, `list`, `delete` | Snapshots |
 | `fibre schedule add`, `list`, `run`, `remove` | Run a command in a sandbox on a schedule: see [Schedules](/sandboxes/schedules) |
 | `fibre fork <sandbox> [name]` | Copy a running sandbox, with its memory, into new sandboxes (`--count` for several) |
-| `fibre secret set`, `list`, `delete` | Secrets; give one to a command with `fibre exec --secret NAME` |
+| `fibre secret set`, `import`, `list`, `delete` | [Secrets](/production/secrets), protected by default: `--host` where a key is sent, `--direct` for a value in the sandbox; give one to a sandbox with `fibre create --secret NAME` or to a command with `fibre exec --secret NAME` |
+| `fibre secret show`, `block`, `unblock` | How a sandbox uses its secrets, and taking one away from a sandbox at once |
 | `fibre key create`, `list`, `revoke` | API keys |
 | `fibre usage` | Your spending and your plan's limits |
 | `fibre mcp add <agent>`, `mcp config` | Give a coding agent Fibre's tools: see [MCP server and skill](/build-with-ai/mcp-server) |

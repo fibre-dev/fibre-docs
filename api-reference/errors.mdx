@@ -102,6 +102,10 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | Code | Status | Meaning |
 |---|---|---|
 | <span id="secret_not_found">`secret_not_found`</span> | 404 | No stored secret with this name: set it first (`POST /v1/secrets`) |
+| <span id="secret_hosts_required">`secret_hosts_required`</span> | 400 | A secret Fibre does not know by name needs `hosts` (where it is sent) or `direct` (its value in the sandbox) |
+| <span id="secret_host_blocked">`secret_host_blocked`</span> | 400 | A protected secret goes to a host the sandbox's network rules do not allow: add it to `allow` |
+| <span id="secret_blocked">`secret_blocked`</span> | 403 | This protected secret was taken away from this sandbox: give it back with `fibre secret unblock` |
+| <span id="secret_unreadable">`secret_unreadable`</span> | 503 | The sandbox's secrets could not be prepared, so it was not started: try again |
 
 ## Snapshots and images
 
