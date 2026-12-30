@@ -250,6 +250,7 @@
               "POST /v1/secrets",
               "GET /v1/secrets",
               "GET /v1/secrets/{name}",
+              "PATCH /v1/secrets/{name}",
               "DELETE /v1/secrets/{name}",
               "GET /v1/sandboxes/{id}/secrets",
               "POST /v1/sandboxes/{id}/secrets/{name}/block",
