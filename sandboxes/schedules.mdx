@@ -1,0 +1,69 @@
+---
+title: "Run on a schedule"
+sidebarTitle: "Schedules"
+icon: "clock"
+description: "Run a command in a sandbox at set times, from a cron expression in your time zone. A sleeping sandbox wakes for each run and sleeps again after it; the last run's exit code and output are kept."
+---
+
+A schedule runs a command in a sandbox at the times of a **cron expression**. The sandbox does not need to stay
+awake for it: **a sleeping sandbox wakes for each run**, with its files and memory as it left them, and goes back to
+sleep after its idle timeout. You pay only for the time it is awake.
+
+Use it for a nightly report, a sync every hour, a test run before you start work, or an agent that triages new issues
+each morning.
+
+## Add a schedule
+
+```bash title="Terminal" norun reason="needs a sandbox of your own"
+fibre schedule add my-app --cron '0 7 * * 1-5' -- npm run report
+```
+
+That runs `npm run report` in `my-app` at 7:00 on weekdays. The time zone is your computer's, unless you pass
+another with `--tz`, such as `--tz Europe/Paris` or `--tz UTC`. More examples:
+
+| When | `--cron` |
+|---|---|
+| Every hour | `@hourly`, or `0 * * * *` |
+| Every day at 2:30 | `30 2 * * *` |
+| Every 15 minutes during working hours | `*/15 9-17 * * 1-5` |
+| The first day of each month at 6:00 | `0 6 1 * *` |
+
+The expression has five fields: minute, hour, day of the month, month and day of the week. `@hourly`, `@daily`,
+`@weekly` and `@monthly` work too.
+
+A command that needs a key gets it from a [stored secret](/production/secrets), by name:
+
+```bash title="Terminal" norun reason="needs a sandbox and a stored secret of your own"
+fibre schedule add my-app --cron '0 8 * * *' --secret ANTHROPIC_API_KEY -- \
+  claude -p "triage the issues opened since yesterday" --dangerously-skip-permissions
+```
+
+## See how it went
+
+```bash title="Terminal" norun reason="needs a sandbox of your own"
+fibre schedule list my-app            # each schedule, its next run and the last one's result
+fibre schedule list my-app --output   # with the end of the last run's output
+fibre schedule run my-app <id>        # run one now; it keeps its times
+fibre schedule remove my-app <id>
+```
+
+Each schedule keeps its **last run**: when it started, whether it `exited` (exit code 0) or `failed`, its exit code,
+and the last 4,000 characters of its output. A run that could not start, for example because the account is out of
+credit, is `refused`, with the reason.
+
+## Good to know
+
+| | |
+|---|---|
+| How many | Up to 10 schedules per sandbox |
+| How exact | A run starts within about 15 seconds of its time, plus the time the sandbox takes to wake |
+| Overlapping runs | When a run is still going at the next time, that next run is skipped |
+| The user | Commands run as the sandbox's user, as `fibre exec` does |
+| A deleted sandbox | Its schedules are deleted with it |
+
+## From the API
+
+`POST /v1/sandboxes/{id}/schedules` with `cron`, `timezone` (UTC if left out), `command` (a list of arguments, or one
+string for a shell) and, optionally, `cwd` and `secrets`. `GET` lists them with `next_run_at` and `last_run`,
+`POST …/schedules/{sid}/run` runs one now, and `DELETE …/schedules/{sid}` removes it. See the
+[API reference](/api-reference/introduction).

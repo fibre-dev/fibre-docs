@@ -48,6 +48,9 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | Code | Status | Meaning |
 |---|---|---|
 | <span id="sandbox_not_found">`sandbox_not_found`</span> | 404 | No sandbox with this id in the organization |
+| <span id="invalid_schedule">`invalid_schedule`</span> | 400 | The cron expression or time zone is not valid: five fields (minute hour day month weekday) or @daily, and a name such as Europe/Paris |
+| <span id="schedule_limit">`schedule_limit`</span> | 429 | A sandbox has at most 10 schedules: remove one first |
+| <span id="schedule_not_found">`schedule_not_found`</span> | 404 | No schedule with this id on this sandbox |
 | <span id="memory_in_use">`memory_in_use`</span> | 409 | The sandbox uses more memory than the smaller size has: free some, or choose a larger size |
 | <span id="sandbox_limit">`sandbox_limit`</span> | 429 | The organization keeps as many sandboxes as its plan allows, awake or asleep: delete some first |
 | <span id="size_too_large">`size_too_large`</span> | 400 | The requested CPU and memory are larger than the largest size |

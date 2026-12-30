@@ -84,6 +84,7 @@
               "sandboxes/running-commands",
               "sandboxes/files",
               "sandboxes/sleep-and-wake",
+              "sandboxes/schedules",
               "sandboxes/runtimes",
               "sandboxes/sizes"
             ]
@@ -258,6 +259,15 @@
               "POST /v1/auth/api-keys",
               "GET /v1/auth/api-keys",
               "DELETE /v1/auth/api-keys/{id}"
+            ]
+          },
+          {
+            "group": "Schedules",
+            "pages": [
+              "POST /v1/sandboxes/{id}/schedules",
+              "GET /v1/sandboxes/{id}/schedules",
+              "POST /v1/sandboxes/{id}/schedules/{sid}/run",
+              "DELETE /v1/sandboxes/{id}/schedules/{sid}"
             ]
           },
           {
