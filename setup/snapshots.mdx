@@ -378,6 +378,21 @@ A few more details:
 | Storage | Counts towards your account's storage until deleted ([what it costs](#what-it-costs)) |
 | Names | Lowercase letters, digits and `-`, up to 100 characters, unique in your account |
 
+## Copy a running sandbox
+
+`fibre fork` takes a snapshot of a running sandbox and starts copies from it in one step. The source keeps running,
+and each copy starts where the source is now, with the same labels, idle timeout, network rules, secrets and published
+ports. Use it to try several ideas from the same point, or to hand a copy of a working environment to someone else:
+
+```bash title="Terminal" norun reason="needs a sandbox of your own"
+fibre fork my-app                     # my-app-copy
+fibre fork my-app try --count 3       # try-1, try-2 and try-3
+```
+
+A copy has the processes a snapshot keeps: on `vm` every running program; on `standard` the sandbox's main program
+and the programs started with `keep` (see [what sleep keeps](/sandboxes/sleep-and-wake)). The snapshot stays in
+your account, since the copies start from it; delete it with `fibre snapshot delete` once you no longer need them.
+
 ## Errors
 
 These are the errors you may see when working with snapshots. A snapshot of a `vm` sandbox is also refused while a
