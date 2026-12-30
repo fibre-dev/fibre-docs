@@ -172,6 +172,13 @@
             ],
             "description": "The image it starts from."
           },
+          "size": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The size its CPU and memory make: xsmall, small, medium, large or xlarge"
+          },
           "cpu_cores": {
             "type": "number",
             "description": "vCPUs."
@@ -306,7 +313,8 @@
           "hostname",
           "url",
           "public_ports",
-          "port_urls"
+          "port_urls",
+          "size"
         ],
         "additionalProperties": true
       },
@@ -1906,7 +1914,7 @@
         "tags": [
           "Sandboxes"
         ],
-        "summary": "Set or remove the lifetime (from now), change the idle timeout, the labels or the published ports",
+        "summary": "Set or remove the lifetime (from now), change the size, the idle timeout, the labels or the published ports",
         "operationId": "update-a-sandbox",
         "parameters": [
           {
@@ -1965,6 +1973,21 @@
                     },
                     "maxItems": 10,
                     "description": "The whole list of published ports: `[]` takes every one down. A program that listens only on localhost is reachable too. Port 2022 is taken."
+                  },
+                  "size": {
+                    "type": "string",
+                    "enum": [
+                      "xsmall",
+                      "small",
+                      "medium",
+                      "large",
+                      "xlarge"
+                    ],
+                    "description": "A new size: on standard at once (programs keep running), asleep when it wakes, a running vm when it next starts. The answer's resize.applied says which."
+                  },
+                  "restart": {
+                    "type": "boolean",
+                    "description": "With size: a running vm restarts now to take it (its files are kept, running programs stop)."
                   }
                 },
                 "additionalProperties": false
@@ -1985,144 +2008,37 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^sbx-[0-9a-f]{10}$",
-                      "description": "Its ID."
+                  "allOf": [
+                    {
+                      "$ref": "#/components/schemas/Sandbox"
                     },
-                    "status": {
-                      "type": "string",
-                      "description": "Its current state."
-                    },
-                    "image": {
-                      "type": [
-                        "string",
-                        "null"
-                      ],
-                      "description": "The image it starts from."
-                    },
-                    "cpu_cores": {
-                      "type": "number",
-                      "description": "vCPUs."
-                    },
-                    "memory_mb": {
-                      "type": "integer",
-                      "description": "Memory, in MB."
-                    },
-                    "disk_gb": {
-                      "type": "integer",
-                      "description": "Writable disk: xsmall and small 10, medium 20, large 40, xlarge 80"
-                    },
-                    "runtime": {
-                      "type": "string",
-                      "enum": [
-                        "standard",
-                        "vm"
-                      ],
-                      "description": "`standard`, or `vm` (a full virtual machine with its own kernel)."
-                    },
-                    "init": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": [
-                            "systemd"
-                          ]
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "systemd as PID 1 (vm only)"
-                    },
-                    "created_at": {
-                      "type": "string",
-                      "format": "date-time",
-                      "description": "When it was created."
-                    },
-                    "expires_at": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "format": "date-time"
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "When its lifetime ends and it is deleted; null when it has none (kept until deleted)"
-                    },
-                    "idle_timeout_sec": {
-                      "type": "integer",
-                      "description": "Seconds with nothing happening before it sleeps; `0` never sleeps. 300 unless set."
-                    },
-                    "ready": {
-                      "type": "string",
-                      "enum": [
-                        "port",
-                        "process"
-                      ],
-                      "description": "When it counts as running: `process` (as soon as it runs) or `port` (once `exposed_port` answers)."
-                    },
-                    "network": {
-                      "anyOf": [
-                        {
-                          "type": "object",
-                          "properties": {},
-                          "additionalProperties": true
-                        },
-                        {
-                          "type": "null"
-                        }
-                      ],
-                      "description": "What it can reach: `{\"allow\": [...]}` for only those names and addresses, `{\"block\": true}` for nothing. Leave it out for the whole internet."
-                    },
-                    "labels": {
+                    {
                       "type": "object",
-                      "additionalProperties": {
-                        "type": "string"
-                      },
-                      "description": "Your own key-value tags, up to 16. Keys: lowercase letters, digits, `.`, `_`, `-`."
-                    },
-                    "secrets": {
-                      "type": "array",
-                      "items": {
-                        "type": "string"
-                      },
-                      "description": "The stored secrets it gets as environment variables, by name (never their values)"
-                    },
-                    "hostname": {
-                      "type": "string",
-                      "description": "Its HTTPS hostname."
-                    },
-                    "url": {
-                      "type": "string",
-                      "format": "uri",
-                      "description": "Its public HTTPS address, serving `exposed_port`."
+                      "properties": {
+                        "resize": {
+                          "type": "object",
+                          "properties": {
+                            "applied": {
+                              "type": "string",
+                              "enum": [
+                                "live",
+                                "at_wake",
+                                "next_start",
+                                "restarted",
+                                "unchanged"
+                              ],
+                              "description": "live: now, programs kept; at_wake: when it next wakes; next_start: a running vm, at its next start; restarted: a vm restarted now with its files"
+                            }
+                          },
+                          "required": [
+                            "applied"
+                          ],
+                          "additionalProperties": true,
+                          "description": "With size"
+                        }
+                      }
                     }
-                  },
-                  "required": [
-                    "id",
-                    "status",
-                    "image",
-                    "cpu_cores",
-                    "memory_mb",
-                    "disk_gb",
-                    "runtime",
-                    "init",
-                    "created_at",
-                    "expires_at",
-                    "idle_timeout_sec",
-                    "ready",
-                    "network",
-                    "labels",
-                    "secrets",
-                    "hostname",
-                    "url"
-                  ],
-                  "additionalProperties": true
+                  ]
                 }
               }
             }

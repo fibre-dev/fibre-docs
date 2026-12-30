@@ -67,8 +67,7 @@ curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
 
 <Tip>
 **Start small and grow if you need to.** Since a sleeping sandbox costs nothing for compute, the size only matters for the
-work it does while awake. If you notice an agent's builds running out of memory, create its next sandbox one size
-up.
+work it does while awake. If you notice an agent's builds running out of memory, [change its size](#change-the-size).
 </Tip>
 
 ### An exact amount
@@ -76,6 +75,46 @@ up.
 If none of the sizes fits, you can ask for an exact amount instead: `cpu_cores` (from 0.25 to 16) and `memory_mb`
 (from 256 to 32768). The sandbox is then billed as the smallest size that covers both. For example, 3 cores and
 6 GB is billed as `medium`.
+
+## Change the size
+
+Change a sandbox's size at any time. Its files stay, and on `standard` its programs keep running:
+
+<CodeGroup>
+```bash title="CLI" norun reason="needs a sandbox of your own"
+fibre update my-app --size large
+```
+
+```typescript title="TypeScript" norun reason="needs a sandbox of your own"
+await sbx.update({ size: "large" });
+console.log(sbx.size, sbx.data.resize); // "large" { applied: "live" }
+```
+
+```python title="Python" norun reason="needs a sandbox of your own"
+sbx.update(size="large")
+print(sbx.size, sbx.data["resize"])  # large {'applied': 'live'}
+```
+</CodeGroup>
+
+When the new size applies depends on the runtime and on whether the sandbox is awake. The answer says which, in
+`resize.applied`:
+
+| The sandbox | The new size applies | `applied` |
+|---|---|---|
+| `standard`, awake | At once: more memory and CPU time right away, its programs keep running | `live` |
+| `standard`, asleep | Now, while it sleeps; it wakes at the new size with everything as it was | `at_wake` |
+| `vm`, awake | When it next starts. Pass `restart: true` (CLI: `--restart`) to restart it now: its files are kept, running programs stop | `next_start`, or `restarted` |
+| `vm`, asleep | When it wakes: it starts fresh at the new size with its files | `at_wake` |
+
+Billing follows the size from the moment it applies. A few things to know:
+
+- **Shrinking** below the memory a sandbox uses right now is refused (`memory_in_use`), so a resize never stops it.
+  Free some memory, or choose a larger size.
+- **Growing** needs room on the machine the sandbox runs on. If there is none at that moment the resize is refused
+  (`no_capacity`); try again, or resize it while it sleeps.
+- On `standard`, programs see the new CPU time and memory at once, but tools that read the totals, such as `nproc` and
+  `free`, keep showing the old ones until the sandbox next restarts. On `vm` they are always exact, because it
+  restarts to take the size.
 
 ## What the default image has
 
