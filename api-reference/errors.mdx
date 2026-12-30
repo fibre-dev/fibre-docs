@@ -120,6 +120,13 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | <span id="snapshot_timeout">`snapshot_timeout`</span> | 504 | The snapshot is still uploading: retry later |
 | <span id="snapshot_not_stored">`snapshot_not_stored`</span> | 409 | The snapshot could not be stored: delete it and take it again |
 | <span id="snapshots_uploading">`snapshots_uploading`</span> | 429 | As many snapshots as allowed are still being stored: wait until one is ready, then take the next |
+| <span id="checkpoint_exists">`checkpoint_exists`</span> | 409 | The sandbox already has a checkpoint with this name: choose another, or delete it first |
+| <span id="checkpoint_limit">`checkpoint_limit`</span> | 409 | The sandbox has 20 checkpoints of your own, the most it keeps: delete one, then take the next |
+| <span id="checkpoint_not_found">`checkpoint_not_found`</span> | 404 | The sandbox has no checkpoint with this name: `fibre checkpoints my-app` lists them |
+| <span id="no_checkpoints">`no_checkpoints`</span> | 409 | The sandbox has no checkpoint to go back to: take one first |
+| <span id="checkpoint_failed">`checkpoint_failed`</span> | 502 | Taking the checkpoint did not work; the sandbox is as it was: retry |
+| <span id="rewind_failed">`rewind_failed`</span> | 502 | The sandbox could not be brought back just now; the state it had is kept: retry |
+| <span id="runtime_mismatch">`runtime_mismatch`</span> | 409 | The two sandboxes run on different runtimes: a sandbox adopts one of its own runtime (a copy of it always is) |
 | <span id="image_required">`image_required`</span> | 400 | No image or snapshot named, and this deployment has no default image |
 | <span id="image_not_owned">`image_not_owned`</span> | 403 | The image belongs to another organization |
 | <span id="keep_unavailable">`keep_unavailable`</span> | 409 | keep needs Fibre's keep-alive as the sandbox's first process: this sandbox runs its own entrypoint |
