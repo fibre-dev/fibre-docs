@@ -116,6 +116,27 @@ instead of your account, store it once with `fibre secret set ANTHROPIC_API_KEY`
 To work on the same files from your editor, `fibre ssh my-app --config` adds the sandbox to VS Code and Cursor as
 `my-app.fibre`: see [SSH and code editors](/connect/ssh).
 
+## Show it a screenshot
+
+**In Claude Code, paste as you always do.** In a shell opened with `fibre shell` or `fibre ssh`, press **Ctrl+V** (on a
+Mac too) and Claude Code takes the image on your computer's clipboard. The CLI passes it on only while that shell is
+open, and only an image, never text. When you leave the shell, it tells you how many images it sent. To open a shell
+without it, add `--no-paste`. On Linux, your computer needs `wl-paste` or `xclip`, as for any clipboard image.
+
+**For Codex, other agents and `fibre prompt`, send the image first.** `fibre paste` copies the image on your clipboard
+into the sandbox and puts its path on your clipboard, ready to paste into your prompt:
+
+```bash title="Terminal" norun reason="reads your own clipboard"
+fibre paste my-app
+# /tmp/fibre-paste-20261230-101500.png
+# The path is on your clipboard: paste it into your agent.
+
+fibre prompt my-app "match the layout in /tmp/fibre-paste-20261230-101500.png"
+```
+
+**From VS Code or Cursor**, connected to the sandbox over [SSH](/connect/ssh), drag the image into the editor's file explorer. It is
+copied into the sandbox, and you give the agent its path.
+
 ## What it costs
 
 A `medium` sandbox costs **$0.030 for each hour it is awake**, and nothing for compute while it sleeps. Your Claude
