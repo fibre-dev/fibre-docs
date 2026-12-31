@@ -10844,6 +10844,184 @@
           }
         }
       }
+    },
+    "/v1/sandboxes/{id}/sessions": {
+      "post": {
+        "tags": [
+          "Browser and desktop"
+        ],
+        "summary": "Make a session for a web page",
+        "operationId": "make-a-session",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
+          }
+        ],
+        "description": "A short-lived token for a web page: this sandbox's files, commands and terminal only, for an hour unless `expires_in_sec` says otherwise (a day at most), never past the key that made it. The only kind of key the API takes from a page on another site. Make it on your server and hand the answer to the page. Guide: [sessions](/connect/embed#build-your-own-interface-sessions).",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "token": {
+                      "type": "string",
+                      "description": "For the page: `new Fibre({ apiKey: token, baseUrl: api_url })`, or `Sandbox.fromSession`"
+                    },
+                    "api_url": {
+                      "type": "string"
+                    },
+                    "expires_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "token",
+                    "api_url",
+                    "expires_at"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`sandbox_not_found`: No sandbox with this id in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`desktop_unavailable`: The desktop did not come up after the create (the image is not a Fibre desktop image, or it failed to start)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`missing_credentials`, `invalid_api_key`: no key, or a wrong, revoked or expired one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "expires_in_sec": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 86400,
+                    "description": "How long it works: an hour unless given, a day at most"
+                  }
+                },
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Browser and desktop"
+        ],
+        "summary": "Revoke a sandbox's sessions",
+        "operationId": "revoke-sessions",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
+          }
+        ],
+        "description": "Every session of the sandbox stops working at once. Guide: [sessions](/connect/embed#build-your-own-interface-sessions).",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "revoked": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "revoked"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`sandbox_not_found`: No sandbox with this id in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`desktop_unavailable`: The desktop did not come up after the create (the image is not a Fibre desktop image, or it failed to start)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`missing_credentials`, `invalid_api_key`: no key, or a wrong, revoked or expired one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "tags": [

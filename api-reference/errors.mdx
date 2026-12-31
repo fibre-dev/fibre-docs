@@ -57,6 +57,13 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | <span id="invite_not_found">`invite_not_found`</span> | 404 | The invite is unknown, expired, cancelled or already used |
 | <span id="invite_other_address">`invite_other_address`</span> | 403 | This invite is for another address: sign in as the address it was sent to |
 | <span id="account_not_found">`account_not_found`</span> | 404 | You are not a member of an account with this id |
+
+## Web pages
+
+| Code | Status | Meaning |
+|---|---|---|
+| <span id="session_forbidden">`session_forbidden`</span> | 403 | A session reaches its sandbox's files, commands and terminal only: do the rest from your server. See [sessions](/connect/embed#build-your-own-interface-sessions) |
+| <span id="browser_key_refused">`browser_key_refused`</span> | 403 | An API key was sent from a web page on another site: give the page a session (`POST /v1/sandboxes/{id}/sessions`) instead |
 ## Sandboxes
 
 | Code | Status | Meaning |

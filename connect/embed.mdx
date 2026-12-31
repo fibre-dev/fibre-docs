@@ -1,7 +1,7 @@
 ---
 title: "Embed in your app"
 icon: "window-maximize"
-description: "Show your users a sandbox inside your own web app: its terminal, desktop, browser or the app it builds, in an iframe, with your API key kept on your server."
+description: "Show your users a sandbox inside your own web app: its terminal, desktop, browser or the app it builds, in an iframe; or build your own interface with a session. Your API key stays on your server."
 ---
 
 You are building a product on Fibre, and your users want to **see what the agent is doing**: the commands it runs, the
@@ -157,6 +157,51 @@ curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer 
 ```
 </CodeGroup>
 
+## Build your own interface: sessions
+
+An embed link shows our terminal, desktop or browser. To build **your own** interface instead (a file tree, a run
+button, your own terminal), give the page a **session**: a short-lived token that works **this sandbox's files,
+commands and terminal only**. Your server makes it, and the page uses the TypeScript SDK with it, straight from the
+browser:
+
+<CodeGroup>
+```typescript title="Your server" norun reason="needs your web app; the curl tab runs"
+const session = await sbx.session({ expiresIn: 3600 });
+return Response.json(session); // { id, token, api_url, expires_at }
+```
+
+```python title="Your server (Python)" norun reason="needs your web app; the curl tab runs"
+session = sbx.session(expires_in=3600)  # {"id", "token", "api_url", "expires_at"}
+```
+
+```bash title="curl" run
+SESSION=$(curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/sessions" -H "Authorization: Bearer $FIBRE_API_KEY" \
+  -H "Content-Type: application/json" -d '{"expires_in_sec": 3600}')
+echo "$SESSION" | jq '{id, has_token: (.token | length > 0)}'
+```
+</CodeGroup>
+
+```typescript title="Your page" norun reason="runs in a browser"
+import { Sandbox } from "@fibre-dev/sdk";
+
+const session = await (await fetch("/api/sandbox-session")).json();
+const sbx = await Sandbox.fromSession(session);
+const result = await sbx.run("ls /work");
+console.log(result.stdout);
+```
+
+What a session can do, and what it cannot:
+
+- **It can** read its sandbox, run commands and follow their output, read and write files, and open the terminal.
+- **It cannot** change, share or delete the sandbox, make links, embeds or more sessions, or reach any other
+  sandbox or your account (`session_forbidden`). Do those from your server.
+- **It ends** after an hour unless `expires_in_sec` says otherwise (a day at most), never later than the key that
+  made it. Revoke every session of a sandbox at once with `DELETE /v1/sandboxes/{id}/sessions`
+  (`sbx.revokeSessions()`, `sbx.revoke_sessions()`).
+
+**A session is the only kind of key the API takes from a web page on another site.** A long-lived API key sent from
+a page is refused with `browser_key_refused`, so a key pasted into front-end code fails at once instead of leaking.
+
 ## Errors
 
 | Status | Code | What happened |
@@ -166,3 +211,5 @@ curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer 
 | 404 | `sandbox_not_found` | No sandbox with that ID in your account |
 | 409 | `browser_unavailable` | A browser view of a sandbox whose image has no browser |
 | 402 | `payment_required` | The sandbox cannot wake: see [billing](/production/usage) |
+| 403 | `session_forbidden` | A session asked for something beyond its sandbox's files, commands and terminal |
+| 403 | `browser_key_refused` | A long-lived API key was sent from a web page on another site: give the page a session |
