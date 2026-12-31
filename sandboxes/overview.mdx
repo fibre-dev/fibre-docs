@@ -172,12 +172,16 @@ it is shown in brackets.
 | `image` | Fibre's default image | The filesystem it starts from: a public image (`python:3.12-slim`), or one you [built](/setup/images) |
 | `size` | `small` | `xsmall`, `small`, `medium`, `large` or `xlarge`. See [pricing](/get-started/pricing#sizes-and-prices) |
 | `cpu_cores`, `memory_mb` | | An exact amount instead of a size: 0.25 to 16 cores, 256 MB to 32 GB. Billed as the smallest size that covers both |
-| `runtime` | `standard` | `standard` or `vm`. Leave it out and Fibre picks from `needs`. See [runtimes](/sandboxes/runtimes) |
+| `runtime` | Fibre picks | `standard` or `vm`. Leave it out and Fibre picks from `needs`. See [runtimes](/sandboxes/runtimes) |
 | `needs` | | What it must be able to do: `docker`, `fuse`, `cgroups`, `loop`, `iptables` (these pick `vm`), `browser`, `desktop` (started for you) |
 | `init` | | `"systemd"`: the image's systemd runs as the first process (`vm` only) |
 | `env_vars` (`env`) | | Environment variables for every command in the sandbox |
 | `entrypoint` | the image's | The command the sandbox runs as its main program |
 | `exposed_port` (`exposedPort`) | `8000` | The port its `url` serves. See [serve an app](/connect/public-urls) |
+| `public_ports` (`publicPorts`) | | Up to 10 more ports, each with its own HTTPS address. See [more ports](/connect/public-urls#more-ports) |
+| `private` | `false` | `true`: its addresses open only with a [share link](/connect/private-urls); a visit without one does not wake it |
+| `secrets` | | [Stored secrets](/production/secrets) every command gets, by name; protected ones as a stand-in the code can use but never read |
+| `secret_values` (`secretValues`) | | Secrets for this sandbox alone, given with the create and never stored with your account's |
 | `ready` | `process` on the default image, with `init`, or for a desktop; `port` with your own `image` or `entrypoint` | When it counts as running. `process`: as soon as it runs, kept alive for you to run commands in. `port`: once its program answers on `exposed_port` |
 | `lifetime_sec` (`lifetime`) | none | Seconds until it is deleted automatically: 60 up to 10 years. Without it, the sandbox is kept until you delete it. Change or remove it later |
 | `idle_timeout_sec` (`idleTimeout`; `idle_timeout` in Python) | `300` | Quiet seconds before it sleeps: up to 86400; **`0` never sleeps** |
@@ -186,9 +190,13 @@ it is shown in brackets.
 | `snapshot` | | Start as a copy of a [snapshot](/setup/snapshots): a sandbox saved with its memory |
 
 <Note>
-A sandbox started from a snapshot takes its image, size, runtime and environment from that snapshot. When you use
-`snapshot`, you can only set `lifetime_sec`, `idle_timeout_sec` and `labels` yourself.
+A sandbox started from a snapshot takes the machine from it: image, size, runtime, entrypoint and exposed port, and
+the snapshot's environment variables with yours on top. Everything about the sandbox itself is yours to set: its
+lifetime, idle timeout, labels, `env_vars`, network, secrets, published ports and privacy.
 </Note>
+
+A create is safe to retry: send an `Idempotency-Key` header (`idempotencyKey` / `idempotency_key` in the SDKs) and
+the same request returns the same sandbox. See [retry without making two](#retry-without-making-two).
 
 ## Find it again
 
@@ -256,9 +264,9 @@ up to 128 characters.
 
 ## Change it while it lives
 
-Most settings are fixed once a sandbox is created. Three things can change while it runs: **how long it lives,
-how quickly it goes to sleep, and its labels.** This is useful, for example, to give a busy user's sandbox more
-time, or to mark a task as ready for review:
+A sandbox's settings follow its work: **how long it lives, how quickly it sleeps, its labels, its size, which
+ports have an address and whether those addresses are private** all change in one call, while it runs. Give a busy
+user's sandbox more time, mark a task as ready for review:
 
 <CodeGroup>
 ```bash title="CLI" run
@@ -315,6 +323,59 @@ want to keep, as in the example above.
 A new lifetime counts **from the moment you set it**, from 60 seconds up to 10 years. To remove it, so the sandbox
 is kept until you delete it, send `"lifetime_sec": null` (`lifetime: null` in TypeScript, `lifetime=None` in Python,
 `fibre update --no-lifetime` in the CLI).
+
+### More room, more ports, private addresses
+
+Give a sandbox a bigger size when its work grows, and back when it shrinks. On `standard` the new size applies at
+once and its programs keep running; a sleeping sandbox wakes at the new size; a running `vm` takes it at its next
+start, or now with `restart`. Publish another port, or make its addresses private, the same way:
+
+<CodeGroup>
+```bash title="CLI" run
+fibre update "$SBX" --size medium        # more CPU and memory, programs still running
+fibre url "$SBX" 5173                    # port 5173 at its own address
+fibre update "$SBX" --private            # addresses open only with a link: fibre share
+fibre update "$SBX" --size small --public
+```
+
+```typescript title="TypeScript" run
+await sbx.update({ size: "medium" });
+console.log(sbx.size, sbx.data.resize); // medium { applied: 'live' }
+await sbx.update({ publicPorts: [5173], private: true });
+console.log(sbx.portUrl(5173), sbx.private); // https://sbx-…-5173--….fibre.run true
+await sbx.update({ size: "small", publicPorts: [], private: false });
+```
+
+```python title="Python" run
+sbx.update(size="medium")
+print(sbx.size, sbx.data["resize"])  # medium {'applied': 'live'}
+sbx.update(public_ports=[5173], private=True)
+print(sbx.port_url(5173), sbx.private)  # https://sbx-…-5173--….fibre.run True
+sbx.update(size="small", public_ports=[], private=False)
+```
+
+```bash title="curl" run
+curl -sS -X PATCH "$FIBRE_API_URL/v1/sandboxes/$SBX" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"size": "medium", "public_ports": [5173], "private": true}'
+curl -sS -o /dev/null -X PATCH "$FIBRE_API_URL/v1/sandboxes/$SBX" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"size": "small", "public_ports": [], "private": false}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "id": "…",
+  "size": "medium",
+  "private": true,
+  "public_ports": [5173]
+}
+```
+</Accordion>
+
+See [sizes](/sandboxes/sizes), [public URLs](/connect/public-urls) and [private URLs](/connect/private-urls).
 
 ## Retry without making two
 
