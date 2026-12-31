@@ -378,7 +378,7 @@ DEPLOYS=$(curl -sS -X POST "$FIBRE_API_URL/v1/auth/api-keys" -H "Authorization: 
   -H "Content-Type: application/json" \
   -d '{"name": "deploys", "for_account": true, "scopes": ["sandboxes.*"], "expires_in_sec": 3600}')
 echo "$DEPLOYS" | jq '{name, for_account, scopes}'
-curl -sS -X DELETE "$FIBRE_API_URL/v1/auth/api-keys/$(echo "$DEPLOYS" | jq -r .id)" -H "Authorization: Bearer $FIBRE_API_KEY"
+curl -sS -o /dev/null -X DELETE "$FIBRE_API_URL/v1/auth/api-keys/$(echo "$DEPLOYS" | jq -r .id)" -H "Authorization: Bearer $FIBRE_API_KEY"
 ```
 </CodeGroup>
 
