@@ -1,7 +1,7 @@
 ---
 title: "API keys"
 icon: "key"
-description: "Every request carries an API key. Create one, limit it to some areas, to one sandbox or to a lifetime, list and revoke keys, and what each error means."
+description: "Every request carries an API key. Create one, limit it to some areas, to one sandbox or to a lifetime, give CI a key no person holds, list and revoke keys, and what each error means."
 ---
 
 An **API key** is how Fibre knows who is making a request. Every request you send includes a key, in the
@@ -345,12 +345,64 @@ not exist. The key cannot even learn which other sandboxes you have.
 </Step>
 </Steps>
 
+## A key for the account
+
+A key normally belongs to the person who made it: it can do what their [role](/get-started/teams#roles) allows, and
+it stops working if they leave the account. For a CI pipeline or a back end, **make an account key**: no person
+holds it, so it keeps working whoever joins or leaves. Admins and the owner make them, and an account key can do at
+most what its maker can. Narrow it like any other key, with scopes, one sandbox or a lifetime.
+
+<CodeGroup>
+```bash title="CLI" run
+ACCOUNT_KEY=$(fibre key create deploys --for-account --scope 'sandboxes.*' --expires 1h --json)
+echo "$ACCOUNT_KEY" | jq '{name, for_account, scopes}'
+fibre key revoke "$(echo "$ACCOUNT_KEY" | jq -r .id)"
+```
+
+```typescript title="TypeScript" run
+const deploys = await fibre.json<{ id: string; key: string; for_account: boolean; scopes: string[] }>("POST", "/v1/auth/api-keys", {
+  body: { name: "deploys", for_account: true, scopes: ["sandboxes.*"], expires_in_sec: 3600 },
+});
+console.log(deploys.for_account, deploys.scopes);
+await fibre.json("DELETE", `/v1/auth/api-keys/${deploys.id}`);
+```
+
+```python title="Python" run
+deploys = fibre.json("POST", "/v1/auth/api-keys", json={"name": "deploys", "for_account": True, "scopes": ["sandboxes.*"], "expires_in_sec": 3600})
+print(deploys["for_account"], deploys["scopes"])
+fibre.json("DELETE", f"/v1/auth/api-keys/{deploys['id']}")
+```
+
+```bash title="curl" run
+DEPLOYS=$(curl -sS -X POST "$FIBRE_API_URL/v1/auth/api-keys" -H "Authorization: Bearer $FIBRE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"name": "deploys", "for_account": true, "scopes": ["sandboxes.*"], "expires_in_sec": 3600}')
+echo "$DEPLOYS" | jq '{name, for_account, scopes}'
+curl -sS -X DELETE "$FIBRE_API_URL/v1/auth/api-keys/$(echo "$DEPLOYS" | jq -r .id)" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "name": "deploys",
+  "for_account": true,
+  "scopes": ["sandboxes.*"]
+}
+```
+</Accordion>
+
+Leave out `scopes` and the key gets everything its maker may give. An admin cannot give `billing.write` (only the
+owner pays), so ask for `*` and the answer is `key_broader`: name the scopes instead.
+
 ## List and revoke keys
 
-You can list all the keys of your account at any time. The list shows each key's name, its first few characters
-(`prefix`, so you can recognise it), its scopes and when it was last used. It never shows the key itself.
+You can list your keys at any time. **An admin sees every key in the account**, with who holds each: `yours`,
+`made_by` (the person, or who made an account key) and `for_account`. The list shows each key's name, its first few
+characters (`prefix`, so you can recognise it), its scopes and when it was last used. It never shows the key itself.
 
-To revoke a key, delete it. **A revoked key stops working immediately.**
+To revoke a key, delete it. **A revoked key stops working immediately.** Members revoke their own keys; admins any
+key in the account.
 
 <CodeGroup>
 ```bash title="CLI" run
@@ -411,6 +463,9 @@ A scope combines an **area** of the API with what the key may do there:
   Every other request needs `.write`.
 - `sandboxes.*` allows both, and `*` on its own allows everything in every area.
 
+A key is also held to its person's [role](/get-started/teams#roles) in the account, whenever it is used: a viewer's
+key with `sandboxes.*` still only reads. An account key has no person, so its scopes are its only limit.
+
 These are the areas:
 
 | Area | Covers |
@@ -423,7 +478,7 @@ These are the areas:
 | `keys` | API keys |
 | `secrets` | Stored secrets: set, list and delete them. A sandbox or command that names a secret needs `secrets.read` |
 | `billing` | Usage, balance and payments |
-| `org` | Your organization's details (`GET /v1/org`) |
+| `org` | The account's details and your role in it (`GET /v1/org`) |
 
 ## Errors
 
@@ -434,6 +489,7 @@ If a request is refused because of its key, the answer tells you why:
 | 401 | `missing_credentials` | No `Authorization: Bearer …` header |
 | 401 | `invalid_api_key` | The key is wrong, revoked, expired, or its sandbox was deleted |
 | 403 | `insufficient_scope` | The key's scopes do not cover this call; the answer names `required` and `granted` |
+| 403 | `role_forbidden` | The key's person's [role](/get-started/teams#roles) does not allow this call; the answer names `required` and `role` |
 | 403 | `key_resource_bound` | A key bound to one sandbox was used for something else |
 | 403 | `key_broader` | A new key would be able to do more than the key creating it |
 | 400 | `unknown_scope` | A scope that does not exist; the answer lists the areas |
@@ -448,5 +504,6 @@ A few habits keep your account safe:
   to a repository.
 - **Give each job its own key.** A CI pipeline, a script and an agent should each have a separate key, with only
   the scopes and the lifetime they need. Then one leak affects one job.
+- **Give CI an account key.** It keeps working when the person who set it up leaves the team.
 - **Inside a sandbox, use a bound key.** It cannot reach anything beyond that sandbox.
 - **If a key leaks, revoke it.** Nothing else needs to change: create a new key and carry on.

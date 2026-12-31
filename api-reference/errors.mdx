@@ -43,6 +43,20 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | <span id="ssh_key_limit">`ssh_key_limit`</span> | 400 | A user has at most 20 SSH keys: delete one first |
 | <span id="ssh_key_not_found">`ssh_key_not_found`</span> | 404 | No SSH key with this id |
 
+
+## Teams
+
+| Code | Status | Meaning |
+|---|---|---|
+| <span id="role_forbidden">`role_forbidden`</span> | 403 | Your role in this account does not allow this; `required` names the scope, `role` your role. See [roles](/get-started/teams#roles) |
+| <span id="member_not_found">`member_not_found`</span> | 404 | No member with this id in this account |
+| <span id="owner_protected">`owner_protected`</span> | 403 | The owner's role cannot be changed and the owner cannot be removed |
+| <span id="cannot_change_self">`cannot_change_self`</span> | 400 | You cannot change your own role or remove yourself: ask another admin |
+| <span id="already_member">`already_member`</span> | 409 | This address is already a member of the account |
+| <span id="invite_pending">`invite_pending`</span> | 409 | An invite to this address is already pending: resend or cancel it |
+| <span id="invite_not_found">`invite_not_found`</span> | 404 | The invite is unknown, expired, cancelled or already used |
+| <span id="invite_other_address">`invite_other_address`</span> | 403 | This invite is for another address: sign in as the address it was sent to |
+| <span id="account_not_found">`account_not_found`</span> | 404 | You are not a member of an account with this id |
 ## Sandboxes
 
 | Code | Status | Meaning |

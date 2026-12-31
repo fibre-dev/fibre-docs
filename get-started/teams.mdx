@@ -1,0 +1,112 @@
+---
+title: "Teams"
+icon: "users"
+description: "Bring your team into one Fibre account: invite people by email, give each a role, remove someone and their access ends at once, and give CI a key no person holds."
+---
+
+A Fibre account is not one person's. **Invite your team**, and everyone works on the same sandboxes, snapshots and
+secrets, each with **their own sign-in and their own keys**. A role decides what each person can do, from looking
+around to managing everyone, and it applies everywhere: in the console, the CLI, the SDKs and the API.
+
+When someone leaves, **remove them and their access ends at once**: their keys stop working and their console
+sessions end, while everything they made stays with the account. Your CI and back ends get **account keys**, which
+no person holds, so they keep working whoever comes and goes.
+
+## Roles
+
+Every person in an account has one role. It caps everything they do: their console session, every key they hold and
+every key they create. A key can be narrower than its person's role (see [scopes](/get-started/api-keys#scopes)),
+never wider.
+
+| Role | Can | Cannot |
+|---|---|---|
+| **Owner** | Everything, including payments and plans | Be removed, or have their role changed (one per account) |
+| **Admin** | Everything a member can, plus: invite and remove people, change roles, see and revoke every key in the account, make account keys, see usage and billing | Pay, change the plan or top up |
+| **Member** | Create, run and delete sandboxes; commands, files, shells, SSH, browser and desktop; snapshots, checkpoints and tries; secrets; webhooks; their own keys | Manage people, see billing |
+| **Viewer** | Look at sandboxes, snapshots, images, builds and the people in the account | Change anything, open a shell, use secrets |
+
+Whoever creates the account is its owner. The role a request ran into is in every refusal:
+
+```json title="403: a viewer tried to create a sandbox"
+{
+  "error": "Your role in this account (viewer) does not allow this",
+  "code": "role_forbidden",
+  "required": "sandboxes.write",
+  "role": "viewer"
+}
+```
+
+## Invite someone
+
+Admins and the owner invite people from the console.
+
+<Steps>
+<Step title="Open Members and select Invite">
+In the [console](https://console.fibre.dev/members), open **Members** and select **Invite**. Enter the person's
+email address and choose their role.
+</Step>
+<Step title="They get an email">
+The email has a link to join. **Only that address can use it**: the person signs in as that address, so a
+forwarded link is useless to anyone else. The link works for 7 days. The console also shows it, if you would
+rather pass it on yourself.
+</Step>
+<Step title="They join">
+Someone new to Fibre signs in with the link and lands in your account, without an account of their own. Someone who
+already uses Fibre selects **Join** and keeps their own account too.
+</Step>
+</Steps>
+
+Pending invites are listed under **Members**: resend one (a new link; the old one stops working) or cancel it.
+
+## Work in several accounts
+
+A person can belong to several accounts: their own, a client's, their company's. The account the console shows is
+named at the top of the sidebar, with a switch when there is more than one.
+
+**Keys belong to one account.** A key works in the account it was made in, with the role its person holds there.
+`fibre login` makes its key in the account the console shows, so switch there first to sign the CLI in to another
+account. `fibre whoami` names the account and your role:
+
+```bash title="CLI" norun reason="depends on the signed-in account"
+fibre whoami
+# organization  acme
+# role          member
+# key           fb_live_a1b2…
+```
+
+## Change a role or remove someone
+
+Admins and the owner change roles and remove people under **Members**. Both take effect on the next request:
+
+- **A lower role narrows that person's keys at once.** A member made viewer can no longer create sandboxes with any
+  key they hold.
+- **Removing someone ends their access to the account at once**: their keys for it stop working and their console
+  sessions there end. The sandboxes, snapshots and secrets they made stay with the account. Account keys they made
+  keep working.
+
+The owner cannot be removed, and nobody changes their own role or removes themselves: another admin does it.
+
+## Keys for CI and back ends
+
+A key held by a person stops working when they leave. For a CI pipeline or a back end, an admin makes an **account
+key** instead: it belongs to the account, so nobody leaving breaks your deploys. It can do at most what the admin
+who made it can, and you can narrow it further with scopes, one sandbox or a lifetime.
+
+```bash title="CLI" norun reason="needs an admin's key"
+fibre key create ci --for-account --scope sandboxes.* --expires 90d
+```
+
+How to create, narrow and revoke them: [API keys](/get-started/api-keys#a-key-for-the-account).
+
+## Errors
+
+| Status | Code | What happened |
+|---|---|---|
+| 403 | `role_forbidden` | Your role in the account does not allow this; the answer names `required` and `role` |
+| 403 | `owner_protected` | The owner's role cannot be changed and the owner cannot be removed |
+| 400 | `cannot_change_self` | Ask another admin to change your role or remove you |
+| 409 | `already_member` | That address is already in the account |
+| 409 | `invite_pending` | An invite to that address is waiting: resend or cancel it |
+| 404 | `invite_not_found` | The invite was used, cancelled, or is older than 7 days: ask for a new one |
+| 403 | `invite_other_address` | The invite is for another address: sign in as the address it was sent to |
+| 404 | `member_not_found` | No such person in this account |

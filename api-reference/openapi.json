@@ -56,6 +56,15 @@
               "unknown_scope",
               "api_key_not_found",
               "key_resource_not_found",
+              "role_forbidden",
+              "member_not_found",
+              "owner_protected",
+              "cannot_change_self",
+              "already_member",
+              "invite_pending",
+              "invite_not_found",
+              "invite_other_address",
+              "account_not_found",
               "sandbox_not_found",
               "exec_timeout",
               "sandbox_limit",
@@ -745,6 +754,28 @@
               "type": "string"
             },
             "description": "What the key may do: `<area>.read`, `<area>.write`, `<area>.*` or `*`."
+          },
+          "resource": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The one sandbox the key works on; `null` for every sandbox."
+          },
+          "for_account": {
+            "type": "boolean",
+            "description": "An account key: no person holds it, and it keeps working when people leave."
+          },
+          "made_by": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The person who holds the key; for an account key, who made it."
+          },
+          "yours": {
+            "type": "boolean",
+            "description": "Whether you hold it."
           }
         },
         "required": [
@@ -754,7 +785,11 @@
           "created_at",
           "last_used_at",
           "expires_at",
-          "scopes"
+          "scopes",
+          "resource",
+          "for_account",
+          "made_by",
+          "yours"
         ],
         "additionalProperties": true
       },
@@ -5255,6 +5290,10 @@
                     "minimum": 60,
                     "maximum": 31536000,
                     "description": "Seconds until the key stops working: 60 to 365 days. Never, unless set."
+                  },
+                  "for_account": {
+                    "type": "boolean",
+                    "description": "An account key: it belongs to the account, not to you, and keeps working when people leave. For CI and back ends. Admins only; it can do at most what you can."
                   }
                 },
                 "required": [
@@ -5318,6 +5357,10 @@
                         }
                       ],
                       "description": "When its lifetime ends and it is deleted; `null` when it has none (kept until you delete it)."
+                    },
+                    "for_account": {
+                      "type": "boolean",
+                      "description": "Whether it is an account key."
                     }
                   },
                   "required": [
@@ -5326,7 +5369,8 @@
                     "key",
                     "scopes",
                     "resource",
-                    "expires_at"
+                    "expires_at",
+                    "for_account"
                   ],
                   "additionalProperties": true
                 }
@@ -5374,7 +5418,7 @@
             }
           }
         },
-        "description": "Create a key, limited to `scopes`, bound to one sandbox with `resource`, and expiring after `expires_in_sec`. The key is in the answer once; only a digest is kept. A key can create keys only with `keys.write`, and never one broader or longer-lived than itself."
+        "description": "Create a key, limited to `scopes`, bound to one sandbox with `resource`, and expiring after `expires_in_sec`. The key is in the answer once; only a digest is kept. A key can create keys only with `keys.write`, and never one broader or longer-lived than itself. An admin can make an account key (`for_account`), which no person holds."
       },
       "get": {
         "tags": [
@@ -5477,7 +5521,7 @@
             }
           }
         },
-        "description": "Your account's keys: name, prefix, scopes, binding, expiry and last use. Never the keys themselves."
+        "description": "Your API keys; an admin sees every key of the account, with who holds each (`for_account`, `made_by`, `yours`). The keys themselves are never shown again."
       }
     },
     "/v1/auth/api-keys/{id}": {

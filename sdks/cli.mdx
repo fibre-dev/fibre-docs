@@ -51,7 +51,7 @@ The CLI's key works for a year and is listed on the **API keys** page as "CLI on
 to sign that computer out.
 
 In CI and scripts, there is nothing to save: set the `FIBRE_API_KEY` environment variable and every command uses
-it. `fibre whoami` shows which key and account the CLI is using.
+it. `fibre whoami` shows which key and account the CLI is using, and your role there.
 
 ## Start a sandbox and work in it
 
@@ -167,7 +167,7 @@ To let a coding agent use sandboxes through tools instead of commands, add Fibre
 
 | Command | What it does |
 |---|---|
-| `fibre login`, `logout`, `whoami` | Sign in through your browser, sign out, show the account in use |
+| `fibre login`, `logout`, `whoami` | Sign in through your browser (the key is made in the account the console shows), sign out, show the account in use and your [role](/get-started/teams#roles) in it |
 | `fibre signup` | A new account from a machine without a browser: a person confirms on the page it shows ([how](/get-started/api-keys#no-account-yet-let-an-agent-start-it)) |
 | `fibre create` | Start a sandbox |
 | `fibre list`, `get`, `update`, `delete` | Find, inspect, change (`--size` among others) and delete sandboxes |
@@ -194,7 +194,7 @@ To let a coding agent use sandboxes through tools instead of commands, add Fibre
 | `fibre secret show`, `block`, `unblock` | How a sandbox uses its secrets, and taking one away from a sandbox at once |
 | `fibre secret log <sandbox> [NAME]` | [What an agent did with a key](/production/secrets#see-what-an-agent-did-with-a-key): each request and each refusal; `--refused`, `--since 1h`, `-n`, `-f` to follow |
 | `fibre secret check <sandbox>` | [Is it me or Fibre?](/production/secrets#check-that-a-sandboxs-keys-work) From inside the sandbox: each key is in place, reaches its service, and is trusted by the sandbox's tools; `--json`, exits 1 with what to change |
-| `fibre key create`, `list`, `revoke` | API keys |
+| `fibre key create`, `list`, `revoke` | [API keys](/get-started/api-keys): `--scope`, `--sandbox`, `--expires`; `--for-account` makes an [account key](/get-started/api-keys#a-key-for-the-account) no person holds (admins); `list` shows who holds each |
 | `fibre usage` | Your spending and your plan's limits |
 | `fibre feedback "…"` | Tell the Fibre team something (`--sandbox` for which one); a person reads every message |
 | `fibre init`, `fibre create` in a repo | [fibre.toml](/setup/fibre-toml): the repository's sandbox in a file; `fibre create` there copies the files in, runs the setup once and keeps the start command running (`--no-config` ignores it) |
