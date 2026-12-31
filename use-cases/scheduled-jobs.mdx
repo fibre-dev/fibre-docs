@@ -1,0 +1,250 @@
+---
+title: "Scheduled jobs and morning agents"
+sidebarTitle: "Scheduled jobs"
+icon: "calendar-check"
+description: "Run a nightly report, an hourly sync or an agent that triages issues every morning in a sandbox that sleeps between runs: no server, no cron daemon, no queue, and compute paid only for the minutes each run takes."
+---
+
+Some work runs on a clock: a report every night, a sync every hour, tests against production every 15 minutes, an
+agent that reads yesterday's issues before you start work. The usual home for that is a server that stays up all day
+to do a few minutes of work. **On Fibre the job's sandbox sleeps between runs and wakes for each one**, with its
+files, installed packages and memory exactly as it left them.
+
+| What you get | How |
+|---|---|
+| **No server to keep** | A [schedule](/sandboxes/schedules) wakes the sandbox at each time from a cron expression |
+| **Paid by the minute it runs** | Asleep in between: nothing for compute |
+| **Set up once** | Dependencies, data and caches stay in the sandbox between runs |
+| **Keys that stay protected** | A run gets stored secrets by name; the sandbox holds stand-ins |
+| **The last run, kept** | Its status, exit code and the end of its output, on the schedule |
+| **Its history** | Every run's wake, how long it was awake and what it cost, in the sandbox's activity |
+
+## See it: a nightly report
+
+This example sets up a small reporting job once, schedules it every night, runs it right away to check it, and reads
+the report it wrote. Run it yourself.
+
+<Steps>
+<Step title="A sandbox for the job, set up once">
+
+Install what the job needs and put the job in place. All of this stays in the sandbox for every run after.
+
+<CodeGroup>
+```bash title="CLI" run
+JOB=$(fibre create --idle-timeout 1m --lifetime 30m --label docs=scheduled-jobs --json | jq -r .id)
+fibre exec "$JOB" -i -- sh -c 'mkdir -p /work/reports && cat > /work/report.py' <<'PY'
+import datetime, json, random, statistics
+# in your job: read from your database or an API; here, numbers to summarise
+sales = [round(random.uniform(10, 200), 2) for _ in range(500)]
+day = datetime.date.today().isoformat()
+report = {"day": day, "orders": len(sales), "revenue": round(sum(sales), 2), "median": statistics.median(sales)}
+open(f"/work/reports/{day}.json", "w").write(json.dumps(report))
+print(f"report for {day}: {report['orders']} orders, {report['revenue']} revenue")
+PY
+```
+
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+const job = await Sandbox.create({ idleTimeout: 60, lifetime: 1800, labels: { docs: "scheduled-jobs" } });
+await job.files.write("/work/report.py", `import datetime, json, random, statistics
+# in your job: read from your database or an API; here, numbers to summarise
+sales = [round(random.uniform(10, 200), 2) for _ in range(500)]
+day = datetime.date.today().isoformat()
+report = {"day": day, "orders": len(sales), "revenue": round(sum(sales), 2), "median": statistics.median(sales)}
+open(f"/work/reports/{day}.json", "w").write(json.dumps(report))
+print(f"report for {day}: {report['orders']} orders, {report['revenue']} revenue")
+`);
+await job.run("mkdir -p /work/reports");
+```
+
+```python title="Python" run
+import json, time
+from fibre import Sandbox
+
+job = Sandbox.create(idle_timeout=60, lifetime=1800, labels={"docs": "scheduled-jobs"})
+job.files.write("/work/report.py", """import datetime, json, random, statistics
+# in your job: read from your database or an API; here, numbers to summarise
+sales = [round(random.uniform(10, 200), 2) for _ in range(500)]
+day = datetime.date.today().isoformat()
+report = {"day": day, "orders": len(sales), "revenue": round(sum(sales), 2), "median": statistics.median(sales)}
+open(f"/work/reports/{day}.json", "w").write(json.dumps(report))
+print(f"report for {day}: {report['orders']} orders, {report['revenue']} revenue")
+""")
+job.run("mkdir -p /work/reports")
+```
+</CodeGroup>
+
+</Step>
+<Step title="Schedule it every night">
+
+<CodeGroup>
+```bash title="CLI" run
+fibre schedule add "$JOB" --cron '0 2 * * *' --tz UTC --cwd /work -- python3 report.py
+```
+
+```typescript title="TypeScript" run
+const nightly = await job.schedule({ cron: "0 2 * * *", timezone: "UTC", cwd: "/work", command: ["python3", "report.py"] });
+console.log(nightly.next_run_at); // tonight at 02:00 UTC
+```
+
+```python title="Python" run
+nightly = job.schedule("0 2 * * *", ["python3", "report.py"], timezone="UTC", cwd="/work")
+print(nightly["next_run_at"])  # tonight at 02:00 UTC
+```
+</CodeGroup>
+
+</Step>
+<Step title="Run it now to check it, and read the report">
+
+<CodeGroup>
+```bash title="CLI" run
+ID=$(fibre schedule list "$JOB" --json | jq -r '.[0].id')
+fibre schedule run "$JOB" "$ID"
+until [ "$(fibre schedule list "$JOB" --json | jq -r '.[0].last_run.status')" = exited ]; do sleep 1; done
+fibre schedule list "$JOB" --output        # exited 0: "report for …: 500 orders, … revenue"
+fibre exec "$JOB" -- sh -c 'cat /work/reports/*.json'
+```
+
+```typescript title="TypeScript" run
+await job.runSchedule(nightly.id);
+let last = (await job.schedules())[0].last_run;
+while (last?.status !== "exited" && last?.status !== "failed") {
+  await new Promise((r) => setTimeout(r, 1000));
+  last = (await job.schedules())[0].last_run;
+}
+console.log(last.status, last.output.trim()); // exited report for …: 500 orders, … revenue
+console.log((await job.run("cat /work/reports/*.json")).stdout); // {"day": "…", "orders": 500, …}
+```
+
+```python title="Python" run
+job.run_schedule(nightly["id"])
+last = job.schedules()[0]["last_run"]
+while not last or last["status"] not in ("exited", "failed"):
+    time.sleep(1)
+    last = job.schedules()[0]["last_run"]
+print(last["status"], last["output"].strip())  # exited report for …: 500 orders, … revenue
+print(json.loads(job.run("cat /work/reports/*.json").stdout))  # {'day': '…', 'orders': 500, …}
+```
+</CodeGroup>
+
+From now on the sandbox sleeps all day, wakes at 02:00, writes the report and sleeps again. The reports pile up in
+`/work/reports`, one per night, in a sandbox that costs nothing for compute between runs.
+
+</Step>
+</Steps>
+
+## Send the results where you need them
+
+A job usually ends by sending its result somewhere: a chat message, your own API, a bucket. Store the destination's
+key as a [protected secret](/production/secrets) and give it to the schedule by name; the job uses it, and nothing in
+the sandbox can read it:
+
+<CodeGroup>
+```bash title="CLI" norun reason="needs a webhook and a stored secret of your own"
+fibre secret set SLACK_WEBHOOK_URL --direct          # a full URL the job posts to
+fibre schedule add my-job --cron '0 2 * * *' --secret SLACK_WEBHOOK_URL --cwd /work -- \
+  sh -c 'python3 report.py | curl -s -X POST -H "content-type: application/json" --data @- "$SLACK_WEBHOOK_URL"'
+```
+
+```typescript title="TypeScript" norun reason="needs a stored secret of your own"
+await job.schedule({
+  cron: "0 2 * * *",
+  cwd: "/work",
+  secrets: ["REPORTS_API_KEY"],
+  command: 'python3 report.py && curl -s -X POST -H "authorization: Bearer $REPORTS_API_KEY" --data @reports/$(date +%F).json https://api.example.com/reports',
+});
+```
+
+```python title="Python" norun reason="needs a stored secret of your own"
+job.schedule(
+    "0 2 * * *",
+    'python3 report.py && curl -s -X POST -H "authorization: Bearer $REPORTS_API_KEY" --data @reports/$(date +%F).json https://api.example.com/reports',
+    cwd="/work",
+    secrets=["REPORTS_API_KEY"],
+)
+```
+</CodeGroup>
+
+A key that goes in a header, like `REPORTS_API_KEY`, stays protected: store it with `--host api.example.com`. A
+webhook URL is the secret itself, so it is stored `--direct`.
+
+## A morning agent
+
+The same pattern runs a coding agent on a clock: every weekday at 8:00, triage the issues opened since yesterday and
+leave a summary. The repository and the agent stay in the sandbox between mornings; the keys are protected secrets,
+and the GitHub token can be limited to reading:
+
+```bash title="CLI" norun reason="runs an agent with keys of your own"
+fibre create --name triage --idle-timeout 2m
+fibre exec triage --secret GITHUB_TOKEN -- git clone https://github.com/acme/app /work/app
+fibre secret update GITHUB_TOKEN --read-only        # it reads issues and code; it cannot push or merge
+fibre schedule add triage --cron '0 8 * * 1-5' --tz Europe/Paris --cwd /work/app \
+  --secret ANTHROPIC_API_KEY --secret GITHUB_TOKEN -- \
+  claude -p "Summarise the issues opened since yesterday, most urgent first" --dangerously-skip-permissions
+```
+
+Each morning, `fibre schedule list triage --output` shows the agent's summary, and `fibre secret log triage` every
+request it made with the GitHub token.
+
+## Watch it over time
+
+Every run is recorded in the sandbox's [activity](/sandboxes/monitoring): when it woke for the schedule, how long it
+was awake, and what that run cost.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre activity "$JOB" --limit 5
+```
+
+```typescript title="TypeScript" run
+for (const a of await job.activity({ limit: 5 })) console.log(a.at, a.text);
+```
+
+```python title="Python" run
+for a in job.activity(limit=5):
+    print(a["at"], a["text"])
+```
+</CodeGroup>
+
+To be told when a run fails, read `last_run.status` from your monitoring, or have the job itself post on failure
+(`python3 report.py || curl … "$ALERT_URL"`). [Webhooks](/production/webhooks) tell you when a sandbox crashes.
+
+## What it costs
+
+Only the minutes each run keeps the sandbox awake: the wake, the job, and the idle timeout after it (set it short, as
+here, for a job). A job that runs for two minutes a night, with a one-minute idle timeout, is about an hour and a half of compute a month on a `small` sandbox;
+the rest of the time the sandbox is asleep and costs nothing for compute. See [pricing](/get-started/pricing).
+
+## Clean up
+
+<CodeGroup>
+```bash title="CLI" run
+fibre delete "$JOB"
+```
+
+```typescript title="TypeScript" run
+await job.delete();
+```
+
+```python title="Python" run
+job.delete()
+```
+</CodeGroup>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Run on a schedule" icon="clock" href="/sandboxes/schedules">
+    Every option of a schedule.
+  </Card>
+  <Card title="Secrets" icon="key" href="/production/secrets">
+    Keys a job uses but never holds.
+  </Card>
+  <Card title="Sleep and wake" icon="moon" href="/sandboxes/sleep-and-wake">
+    What stays in the sandbox between runs.
+  </Card>
+  <Card title="Usage and activity" icon="gauge" href="/sandboxes/monitoring">
+    Every run's wake and cost.
+  </Card>
+</CardGroup>

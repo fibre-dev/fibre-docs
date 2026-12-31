@@ -132,6 +132,7 @@
               "use-cases/parallel",
               "use-cases/sandbox-per-user",
               "use-cases/dev-server",
+              "use-cases/scheduled-jobs",
               "use-cases/ci",
               "use-cases/evals",
               "use-cases/docker"
