@@ -460,8 +460,9 @@ curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer 
 ```
 </Accordion>
 
-**Deleting a sandbox is final.** The machine, its files and its saved memory are all removed, and they cannot be
-recovered. Asking for the sandbox afterwards returns `404 sandbox_not_found`.
+**Deleting a sandbox is final**: the machine, its files and its saved memory are all removed, and asking for it
+afterwards returns `404 sandbox_not_found`. **To keep a way back**, take a [snapshot](/setup/snapshots) first (a new
+sandbox can start from it, running where this one was), or copy out the files you need.
 
 **Fibre never deletes a sandbox on its own.** One you do not delete is kept, asleep while nothing happens in it,
 and its storage counts towards your bill, unless you gave it a [lifetime](/sandboxes/sleep-and-wake#lifetime).
