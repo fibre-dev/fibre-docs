@@ -186,9 +186,46 @@ and `-`.
 
 **The snapshot is ready to use as soon as the call returns.** Its `status` is `uploading` while Fibre finishes storing
 it in the background, and you can already start sandboxes from it. Once it is stored, its `status` becomes `ready`
-and it shows its `size_bytes` and `monthly_cost_usd`. Read it again with `refresh()` in the SDKs, or with
-`GET /v1/snapshots/{name}`. Up to two snapshots of a sandbox (and ten in your organization) can be uploading at
-once; take the next when one is `ready`.
+and it shows its `size_bytes` and `monthly_cost_usd`. Up to two snapshots of a sandbox (and ten in your
+organization) can be uploading at once; take the next when one is `ready`.
+
+To see what it stores and costs, wait until it is stored:
+
+<CodeGroup>
+```bash title="CLI" run
+until fibre snapshot list --json | jq -e '.[] | select(.name == "docs-node-app" and .status == "ready")' > /dev/null; do sleep 2; done
+fibre snapshot list
+```
+
+```typescript title="TypeScript" run
+while ((await snapshot.refresh()).status === "uploading") await new Promise((r) => setTimeout(r, 2000));
+console.log(snapshot.status, snapshot.sizeBytes, snapshot.monthlyCostUsd); // ready 1234567 0.0001
+```
+
+```python title="Python" run
+import time
+
+while snapshot.refresh().status == "uploading":
+    time.sleep(2)
+print(snapshot.status, snapshot.size_bytes, snapshot.monthly_cost_usd)  # ready 1234567 0.0001
+```
+
+```bash title="curl" run
+until curl -sS "$FIBRE_API_URL/v1/snapshots/docs-node-app" -H "Authorization: Bearer $FIBRE_API_KEY" | jq -e '.status == "ready"' > /dev/null; do sleep 2; done
+curl -sS "$FIBRE_API_URL/v1/snapshots/docs-node-app" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "name": "docs-node-app",
+  "status": "ready",
+  "size_bytes": "<any>",
+  "monthly_cost_usd": "<any>"
+}
+```
+</Accordion>
 
 </Step>
 <Step title="Start sandboxes from it">
@@ -273,6 +310,94 @@ them ran `npm install`, started the server or built the catalog. They all began 
 </Step>
 </Steps>
 
+## Give a copy its own variables
+
+Every copy starts from the same snapshot, and each can still have **its own environment variables**: a different
+database for staging, a user's ID, a feature flag. They win over the snapshot's, and every command run in the copy
+gets them:
+
+<CodeGroup>
+```bash title="CLI" run
+STAGING=$(fibre create --snapshot docs-node-app --env STAGE=staging --lifetime 15m --label docs=snapshots --json | jq -r .id)
+fibre exec "$STAGING" -- sh -c 'echo "$STAGE"'   # staging
+COPIES="$COPIES $STAGING"
+```
+
+```typescript title="TypeScript" run
+const staging = await Sandbox.create({ snapshot: "docs-node-app", env: { STAGE: "staging" }, lifetime: 900, labels: { docs: "snapshots" } });
+console.log((await staging.run('echo "$STAGE"')).stdout); // staging
+copies.push(staging);
+```
+
+```python title="Python" run
+staging = Sandbox.create(snapshot="docs-node-app", env={"STAGE": "staging"}, lifetime=900, labels={"docs": "snapshots"})
+print(staging.run('echo "$STAGE"').stdout)  # staging
+copies.append(staging)
+```
+
+```bash title="curl" run
+STAGING=$(curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"snapshot": "docs-node-app", "env_vars": {"STAGE": "staging"}, "lifetime_sec": 900, "labels": {"docs": "snapshots"}}' | jq -r .id)
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$STAGING/commands?follow=1" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"command": ["sh", "-c", "echo $STAGE"]}' | grep -o staging | head -1
+curl -sS -o /dev/null -X DELETE "$FIBRE_API_URL/v1/sandboxes/$STAGING" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+The programs that were running when the snapshot was taken are the same programs in every copy, with the environment
+they started with. To have one pick up a new value, restart it in the copy.
+
+## Fork a running sandbox from your code
+
+A fork is a snapshot and its copies in one step: the sandbox keeps running, and each copy starts where it is now. In
+the CLI it is `fibre fork`; in your code, the same two calls:
+
+<CodeGroup>
+```bash title="CLI" run
+fibre fork "$BASE" docs-fork --count 2 --env STAGE=review --json > fork.json   # docs-fork-1 and docs-fork-2
+for f in $(jq -r '.copies[].id' fork.json); do fibre exec "$f" -- curl -s localhost:3000; echo; done   # each answers as BASE does
+for f in $(jq -r '.copies[].id' fork.json); do fibre delete "$f"; done
+fibre snapshot delete "$(jq -r .snapshot fork.json)" && rm fork.json
+```
+
+```typescript title="TypeScript" run
+/** Copies of a running sandbox, each where it is now; the sandbox keeps running. */
+async function fork(source: Sandbox, count: number, env: Record<string, string> = {}): Promise<{ snapshot: Snapshot; copies: Sandbox[] }> {
+  const snapshot = await source.snapshot({ name: `fork-${source.id}-${Date.now()}` });
+  const copies = await Promise.all(
+    Array.from({ length: count }, () => Sandbox.create({ snapshot: snapshot.name, env, labels: source.labels, lifetime: 900 })),
+  );
+  return { snapshot, copies };
+}
+
+const tries = await fork(base, 2, { STAGE: "review" });
+for (const t of tries.copies) console.log((await t.run("curl -s localhost:3000")).stdout); // each answers as base does
+for (const t of tries.copies) await t.delete();
+await tries.snapshot.delete();
+```
+
+```python title="Python" run
+def fork(source: Sandbox, count: int, env: dict[str, str] | None = None) -> tuple[Snapshot, list[Sandbox]]:
+    """Copies of a running sandbox, each where it is now; the sandbox keeps running."""
+    snap = source.snapshot(name=f"fork-{source.id}-{int(time.time())}")
+    with ThreadPoolExecutor() as pool:
+        made = list(pool.map(lambda _: Sandbox.create(snapshot=snap.name, env=env or {}, labels=source.labels, lifetime=900), range(count)))
+    return snap, made
+
+snap, tries = fork(base, 2, {"STAGE": "review"})
+for t in tries:
+    print(t.run("curl -s localhost:3000").stdout)  # each answers as base does
+for t in tries:
+    t.delete()
+snap.delete()
+```
+</CodeGroup>
+
+To try several ideas with a coding agent, `fibre prompt --tries` does all of this for you and lets you keep the best
+copy in place: see [parallel tries](/build-with-ai/parallel-tries).
+
 ## What a new sandbox gets
 
 A sandbox created from a snapshot shares some things with the snapshot and has others of its own:
@@ -286,10 +411,14 @@ A sandbox created from a snapshot shares some things with the snapshot and has o
 | ID, `url`, labels, lifetime, idle timeout | | ✓ |
 
 <Note>
-**When you create a sandbox from a snapshot, you can set `lifetime_sec`, `idle_timeout_sec`, `labels` and
-`env_vars`.** Everything else comes from the snapshot. If you send another setting, the request is refused with
-`400 snapshot_fields_fixed`.
+**When you create a sandbox from a snapshot, you set its own settings**: `lifetime_sec`, `idle_timeout_sec`, `labels`,
+`env_vars`, its network rules, secrets, published ports and whether it is private. The machine itself (image, size,
+runtime, the exposed port) comes from the snapshot; sending one of those is refused with `400 snapshot_fields_fixed`.
 </Note>
+
+**What `fibre fork` and `--tries` copy for you**, so a copy behaves like the original: its labels (with a name of its
+own), idle timeout, network rules, secrets, published ports and whether it is private. A copy made with the API or
+the SDKs gets exactly what you give it, so pass those along when you want them.
 
 ## Where snapshots fit
 
@@ -350,9 +479,12 @@ curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$BASE" -H "Authorization: Bearer
 ```
 </CodeGroup>
 
-- **Deleting the sandbox you took a snapshot of does not delete the snapshot.** The snapshot is kept separately.
-- **A snapshot cannot be deleted while sandboxes created from it still exist.** Delete those sandboxes first.
-- **A snapshot is kept until you delete it.** It does not expire.
+- **Deleting the sandbox you took a snapshot of keeps the snapshot.** It is stored on its own, and new sandboxes
+  can still start from it.
+- **Delete the sandboxes started from a snapshot first, then the snapshot.** While copies exist, they still use it.
+- **A snapshot is kept until you delete it.** It never expires behind your back.
+- **To update a snapshot, take a new one** with a new name (`app-v2`), start new sandboxes from it, and delete the old
+  one once nothing uses it. Sandboxes already running keep working throughout.
 
 ## What it costs
 
