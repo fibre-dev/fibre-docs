@@ -85,6 +85,7 @@
               "sandboxes/files",
               "sandboxes/sleep-and-wake",
               "sandboxes/checkpoints",
+              "sandboxes/monitoring",
               "sandboxes/schedules",
               "sandboxes/runtimes",
               "sandboxes/sizes"
@@ -254,6 +255,14 @@
               "POST /v1/sandboxes/{id}/links",
               "GET /v1/sandboxes/{id}/links",
               "DELETE /v1/sandboxes/{id}/links/{lid}"
+            ]
+          },
+          {
+            "group": "Usage and activity",
+            "pages": [
+              "GET /v1/sandboxes/stats",
+              "GET /v1/sandboxes/{id}/stats",
+              "GET /v1/sandboxes/{id}/activity"
             ]
           },
           {

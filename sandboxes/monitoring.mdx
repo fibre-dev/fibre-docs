@@ -1,0 +1,286 @@
+---
+title: "See what runs and what it costs"
+sidebarTitle: "Usage and activity"
+icon: "gauge"
+description: "Every sandbox's CPU, memory, disk and cost, live, in one command. What each agent turn cost. And a timeline of when and why a sandbox woke, slept and changed."
+---
+
+Agents run for hours, in many sandboxes at once. **Fibre shows you what each one is doing and what it costs, right
+now**, without opening a dashboard, and without waking anything up to look.
+
+| What you get | How |
+|---|---|
+| **A live view of every sandbox** | `fibre top`: CPU, memory, disk, time awake, and the cost of each one today and in all, refreshed in place |
+| **The cost of every agent turn** | `fibre prompt` ends with what the turn cost, and what the sandbox has cost so far |
+| **A timeline per sandbox** | `fibre activity my-app`: when it woke and why, when it slept and what that awake period cost, what changed |
+| **Free to look** | Reading stats never wakes a sleeping sandbox, so checking on it costs nothing |
+| **For your own code too** | `sbx.stats()`, `Sandbox.listStats()` and `sbx.activity()` in the SDKs, and plain API calls |
+
+## Watch your sandboxes live
+
+```bash title="Terminal" norun reason="refreshes until you press q"
+fibre top
+# fibre top  3 sandboxes, 2 awake · $0.11 today  (every 2 s; q quits)
+#
+# NAME      STATUS   CPU    MEMORY          DISK     AWAKE    TODAY    TOTAL
+# my-app    running  198%   720 MB / 4 GB   1.2 GB   12m 4s   $0.0110  $0.42
+# agent-2   running  3%     310 MB / 4 GB   410 MB   2h 1m    $0.09    $0.09
+# preview   asleep   -      -               -        -        $0.0020  $0.05
+```
+
+**The busiest sandbox is at the top.** CPU is counted per core, as in your own computer's `top`: a sandbox with two
+cores working flat out shows about 200%. Sleeping sandboxes are listed with what they have cost, and cost nothing
+while they sleep.
+
+Name sandboxes to watch only those, or pick them by label:
+
+```bash title="Terminal" norun reason="uses sandboxes of your own"
+fibre top my-app agent-2
+fibre top --label team=search
+```
+
+## See it: one sandbox's numbers
+
+This example starts a sandbox, keeps two cores busy for a moment, and reads its stats. Run it yourself.
+
+<Steps>
+<Step title="Start a sandbox and give it some work">
+
+<CodeGroup>
+```bash title="CLI" run
+SBX=$(fibre create --lifetime 20m --label docs=monitoring --json | jq -r .id)
+fibre exec "$SBX" --detach -- sh -c 'timeout 20 sh -c "while :; do :; done" & timeout 20 sh -c "while :; do :; done" & wait'
+fibre exec "$SBX" -- sleep 2
+```
+
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+const sbx = await Sandbox.create({ lifetime: 1200, labels: { docs: "monitoring" } });
+await sbx.spawn(["sh", "-c", 'timeout 20 sh -c "while :; do :; done" & timeout 20 sh -c "while :; do :; done" & wait']);
+await sbx.run("sleep 2");
+```
+
+```python title="Python" run
+from fibre import Sandbox
+
+sbx = Sandbox.create(lifetime=1200, labels={"docs": "monitoring"})
+sbx.spawn(["sh", "-c", 'timeout 20 sh -c "while :; do :; done" & timeout 20 sh -c "while :; do :; done" & wait'])
+sbx.run("sleep 2")
+```
+
+```bash title="curl" run capture=SBX=.id
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"lifetime_sec": 1200, "labels": {"docs": "monitoring"}}'
+```
+</CodeGroup>
+
+</Step>
+<Step title="Read its stats">
+
+<CodeGroup>
+```bash title="CLI" run
+fibre top "$SBX" --once
+# NAME            STATUS   CPU    MEMORY         DISK  AWAKE  TODAY    TOTAL
+# sbx-…           running  197%   14 MB / 4 GB   0 MB  9s     $0.0001  $0.0001
+```
+
+```typescript title="TypeScript" run
+const s = await sbx.stats();
+console.log(s.cpu_percent, s.memory_mb, s.cost.total); // 197.4 14 0.0001
+```
+
+```python title="Python" run
+s = sbx.stats()
+print(s["cpu_percent"], s["memory_mb"], s["cost"]["total"])  # 197.4 14 0.0001
+```
+
+```bash title="curl" run
+curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX/stats" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "id": "…",
+  "status": "running",
+  "vcpus": "<any>",
+  "cpu_percent": "<any>",
+  "memory_mb": "<any>",
+  "memory_limit_mb": "<any>",
+  "disk_mb": "<any>",
+  "network_rx_bytes": "<any>",
+  "network_tx_bytes": "<any>",
+  "awake_seconds": "<any>",
+  "cost": {
+    "this_wake": "<any>",
+    "today": "<any>",
+    "total": "<any>"
+  }
+}
+```
+</Accordion>
+
+</Step>
+</Steps>
+
+### What the numbers mean
+
+| Field | What it is |
+|---|---|
+| `cpu_percent` | CPU in use right now, per core: up to `vcpus` × 100 |
+| `memory_mb`, `memory_limit_mb` | Memory in use now, and the most the sandbox's size allows |
+| `disk_mb` | Disk its own files take |
+| `network_rx_bytes`, `network_tx_bytes` | Bytes it received and sent while awake |
+| `awake_since`, `awake_seconds` | When this awake period began, and how long ago |
+| `cost.this_wake` | What this awake period has cost so far, in US dollars |
+| `cost.today` | Since midnight UTC |
+| `cost.total` | Since the sandbox was created |
+
+While a sandbox sleeps, the resource fields are `null` and `cost.this_wake` is `0`: **a sleeping sandbox uses no CPU
+or memory, and you are not billed for them.** Its cost so far is still there.
+
+## Every sandbox at once
+
+One call returns every sandbox's numbers, awake ones first. It is what `fibre top` shows, ready for your own
+dashboard, a cost report, or an agent that keeps an eye on its own spending.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre top --once --label docs=monitoring --json | jq '.[] | {id, status, cpu_percent, cost}'
+```
+
+```typescript title="TypeScript" run
+const every = await Sandbox.listStats({ labels: { docs: "monitoring" } });
+for (const s of every) console.log(s.id, s.status, s.cost.today);
+```
+
+```python title="Python" run
+for s in Sandbox.list_stats(labels={"docs": "monitoring"}):
+    print(s["id"], s["status"], s["cost"]["today"])
+```
+
+```bash title="curl" run
+curl -sS "$FIBRE_API_URL/v1/sandboxes/stats?label.docs=monitoring" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+<Tip>
+**Keep a fleet within budget.** Read `Sandbox.listStats()` on a schedule and act on what you see: put a sandbox to
+sleep, give it a shorter idle timeout, or stop an agent that has spent more than you planned. Reading is free and
+never wakes anything.
+</Tip>
+
+## What each agent turn cost
+
+Give an agent a task with [`fibre prompt`](/build-with-ai/claude-code). When the turn ends, Fibre tells you what it
+cost on top of everything else it reports:
+
+```bash title="Terminal" norun reason="runs an agent with your own account"
+fibre prompt my-app "add a dark mode toggle"
+# ...
+# done in 4 min, 12 turns.
+# this turn: 4m 12s, $0.0040 · my-app so far: $0.43
+```
+
+`fibre shell` does the same when you leave the shell. **You always know what an agent's work cost you in compute**,
+turn by turn, without a separate report.
+
+## A sandbox's timeline
+
+`fibre activity` answers the questions that come up later: why was this sandbox awake at 3 a.m., when did it sleep,
+what did that cost, who made it private, what did its keys refuse.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre activity "$SBX"
+# WHEN      WHAT
+# 2m ago    woke: a request to its address
+# 14m ago   slept (idle) after 22m 4s awake, $0.0040
+# 36m ago   woke: a command
+# 1h ago    checkpoint turn-7
+# 3h ago    secret GITHUB_TOKEN: 2 requests refused (latest: POST api.github.com/repos/…/merges)
+# 1d ago    made private
+# 1d ago    created
+```
+
+```typescript title="TypeScript" run
+for (const a of await sbx.activity({ limit: 20 })) console.log(a.at, a.text);
+```
+
+```python title="Python" run
+for a in sbx.activity(limit=20):
+    print(a["at"], a["text"])
+```
+
+```bash title="curl" run
+curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX/activity?limit=20" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "id": "…",
+  "activity": "<any>",
+  "has_more": false
+}
+```
+</Accordion>
+
+Each item has `at`, `kind` and `text`, plus the details of its kind:
+
+| `kind` | What happened | Details |
+|---|---|---|
+| `woke` | The sandbox woke up | `reason`: `request` (a visit to its address), `command`, `files`, `shell`, `ssh`, `browser`, `desktop`, `schedule`, `resize`, `api` |
+| `slept` | It went to sleep or stopped | `awake_seconds`, `cost` of that awake period, `reason` (`idle`, …) |
+| `crashed` | It stopped unexpectedly | `reason` |
+| `create`, `update` | It was created, or its settings changed | |
+| `checkpoint`, `rewind`, `adopt` | A [checkpoint](/sandboxes/checkpoints) was taken, or it went back to one | |
+| `link_create`, `link_revoke` | A [share link](/connect/private-urls) was made or revoked | |
+| `secret_refused` | Requests made with a [secret](/production/secrets) were refused, grouped by hour | `secret`, `count` |
+
+**Find out what keeps a sandbox awake.** If a sandbox you expected to sleep shows many `woke: a request to its
+address`, something is visiting it: make it [private](/connect/private-urls), and visits without a link no longer
+wake it.
+
+The newest items come first. To read further back, pass the last item's `at` as `before`.
+
+## Clean up
+
+<CodeGroup>
+```bash title="CLI" run
+fibre delete "$SBX"
+```
+
+```typescript title="TypeScript" run
+await sbx.delete();
+```
+
+```python title="Python" run
+sbx.delete()
+```
+
+```bash title="curl" run
+curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Usage and billing" icon="receipt" href="/production/usage">
+    Your account's spending by day, sandbox and label.
+  </Card>
+  <Card title="Sleep and wake" icon="moon" href="/sandboxes/sleep-and-wake">
+    Why a sleeping sandbox costs nothing, and what wakes it.
+  </Card>
+  <Card title="Webhooks" icon="bolt" href="/production/webhooks">
+    Be told when a sandbox stops, crashes or is refused.
+  </Card>
+  <Card title="Private URLs" icon="lock" href="/connect/private-urls">
+    Visits without a link do not wake a private sandbox.
+  </Card>
+</CardGroup>

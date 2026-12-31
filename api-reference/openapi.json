@@ -9771,6 +9771,432 @@
           }
         }
       }
+    },
+    "/v1/sandboxes/stats": {
+      "get": {
+        "summary": "Every sandbox's usage",
+        "operationId": "listSandboxStats",
+        "description": "What every sandbox is doing and costing now, awake ones first (at most 100): CPU, memory, disk and network of the awake ones, and each one's cost this awake period, today and in all, in US dollars. Reading never wakes a sandbox.",
+        "tags": [
+          "Sandboxes"
+        ],
+        "parameters": [
+          {
+            "name": "label.<key>",
+            "in": "query",
+            "required": false,
+            "description": "a label value, every one given must match",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "sandboxes": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ]
+                          },
+                          "status": {
+                            "type": "string"
+                          },
+                          "runtime": {
+                            "type": "string"
+                          },
+                          "vcpus": {
+                            "type": "number"
+                          },
+                          "awake_since": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "When this awake period began; null when asleep"
+                          },
+                          "awake_seconds": {
+                            "anyOf": [
+                              {
+                                "type": "integer"
+                              },
+                              {
+                                "type": "null"
+                              }
+                            ]
+                          },
+                          "cpu_percent": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "description": "CPU in use now, in percent of one core (up to vcpus × 100); null when asleep"
+                          },
+                          "memory_mb": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "description": "Memory in use now; null when asleep"
+                          },
+                          "memory_limit_mb": {
+                            "type": "number"
+                          },
+                          "disk_mb": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "description": "Disk its own files take; null when asleep"
+                          },
+                          "network_rx_bytes": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "description": "Bytes it received this awake period; null when asleep"
+                          },
+                          "network_tx_bytes": {
+                            "type": [
+                              "number",
+                              "null"
+                            ],
+                            "description": "Bytes it sent this awake period; null when asleep"
+                          },
+                          "cost": {
+                            "type": "object",
+                            "properties": {
+                              "this_wake": {
+                                "type": "number",
+                                "description": "This awake period so far, in US dollars: 0 when asleep"
+                              },
+                              "today": {
+                                "type": "number",
+                                "description": "Since midnight UTC, in US dollars"
+                              },
+                              "total": {
+                                "type": "number",
+                                "description": "Since it was created, in US dollars"
+                              }
+                            },
+                            "required": [
+                              "this_wake",
+                              "today",
+                              "total"
+                            ],
+                            "additionalProperties": true
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "name",
+                          "status",
+                          "runtime",
+                          "vcpus",
+                          "awake_since",
+                          "awake_seconds",
+                          "cpu_percent",
+                          "memory_mb",
+                          "memory_limit_mb",
+                          "disk_mb",
+                          "network_rx_bytes",
+                          "network_tx_bytes",
+                          "cost"
+                        ],
+                        "additionalProperties": true
+                      }
+                    }
+                  },
+                  "required": [
+                    "sandboxes"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/stats": {
+      "get": {
+        "summary": "A sandbox's usage",
+        "operationId": "getSandboxStats",
+        "description": "What the sandbox is doing and costing now: CPU (per core, up to `vcpus` × 100), memory, disk and network while awake, and its cost this awake period, today and in all. Reading never wakes it; while it sleeps the resource fields are null.",
+        "tags": [
+          "Sandboxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "type": "string"
+                    },
+                    "runtime": {
+                      "type": "string"
+                    },
+                    "vcpus": {
+                      "type": "number"
+                    },
+                    "awake_since": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "When this awake period began; null when asleep"
+                    },
+                    "awake_seconds": {
+                      "anyOf": [
+                        {
+                          "type": "integer"
+                        },
+                        {
+                          "type": "null"
+                        }
+                      ]
+                    },
+                    "cpu_percent": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "CPU in use now, in percent of one core (up to vcpus × 100); null when asleep"
+                    },
+                    "memory_mb": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Memory in use now; null when asleep"
+                    },
+                    "memory_limit_mb": {
+                      "type": "number"
+                    },
+                    "disk_mb": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Disk its own files take; null when asleep"
+                    },
+                    "network_rx_bytes": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Bytes it received this awake period; null when asleep"
+                    },
+                    "network_tx_bytes": {
+                      "type": [
+                        "number",
+                        "null"
+                      ],
+                      "description": "Bytes it sent this awake period; null when asleep"
+                    },
+                    "cost": {
+                      "type": "object",
+                      "properties": {
+                        "this_wake": {
+                          "type": "number",
+                          "description": "This awake period so far, in US dollars: 0 when asleep"
+                        },
+                        "today": {
+                          "type": "number",
+                          "description": "Since midnight UTC, in US dollars"
+                        },
+                        "total": {
+                          "type": "number",
+                          "description": "Since it was created, in US dollars"
+                        }
+                      },
+                      "required": [
+                        "this_wake",
+                        "today",
+                        "total"
+                      ],
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "status",
+                    "runtime",
+                    "vcpus",
+                    "awake_since",
+                    "awake_seconds",
+                    "cpu_percent",
+                    "memory_mb",
+                    "memory_limit_mb",
+                    "disk_mb",
+                    "network_rx_bytes",
+                    "network_tx_bytes",
+                    "cost"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/sandboxes/{id}/activity": {
+      "get": {
+        "summary": "A sandbox's activity",
+        "operationId": "getSandboxActivity",
+        "description": "What happened to the sandbox, newest first: when and why it woke, when it slept and what that awake period cost, crashes, changes, checkpoints, share links, and requests its secrets were refused. Pass the last item's `at` as `before` for the next page.",
+        "tags": [
+          "Sandboxes"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "description": "how many (50; at most 200)",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "description": "only items before this time (ISO 8601): the last item's `at` gives the next page",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "activity": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "at": {
+                            "type": "string"
+                          },
+                          "kind": {
+                            "type": "string",
+                            "description": "woke, slept, crashed, create, update, checkpoint, rewind, adopt, link_create, link_revoke, flagged, secret_refused"
+                          },
+                          "text": {
+                            "type": "string",
+                            "description": "What happened, in words"
+                          }
+                        },
+                        "required": [
+                          "at",
+                          "kind",
+                          "text"
+                        ],
+                        "additionalProperties": true
+                      }
+                    },
+                    "has_more": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "activity",
+                    "has_more"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "tags": [
