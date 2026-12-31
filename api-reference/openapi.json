@@ -296,6 +296,21 @@
           "private": {
             "type": "boolean",
             "description": "`true`: its addresses open only with a share link; `false`: for anybody who has them."
+          },
+          "hooks": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "before_sleep": {
+                "type": "string"
+              },
+              "after_wake": {
+                "type": "string"
+              }
+            },
+            "description": "The commands it runs around sleep, or `null` when it has none."
           }
         },
         "required": [
@@ -1400,6 +1415,29 @@
                   },
                   "private": {
                     "type": "boolean"
+                  },
+                  "hooks": {
+                    "type": "object",
+                    "properties": {
+                      "before_sleep": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 2000,
+                        "description": "A shell command run before it sleeps when idle, with 10 seconds to finish. `null` (on update) takes it away."
+                      },
+                      "after_wake": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 2000,
+                        "description": "A shell command run in the background each time it wakes. `null` (on update) takes it away."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "Commands it runs around sleep. On update, a hook left out stays; `hooks: null` takes both away."
                   }
                 },
                 "additionalProperties": false
@@ -1621,6 +1659,21 @@
                         "additionalProperties": false
                       },
                       "description": "Only when a secret is not simply under its own name: the variable (env) or the file each one fills, and the rules this sandbox narrowed it with"
+                    },
+                    "hooks": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "before_sleep": {
+                          "type": "string"
+                        },
+                        "after_wake": {
+                          "type": "string"
+                        }
+                      },
+                      "description": "The commands it runs around sleep, or `null` when it has none."
                     }
                   },
                   "required": [
@@ -1914,6 +1967,21 @@
                             "type": "string",
                             "format": "uri",
                             "description": "Its public HTTPS address, serving `exposed_port`."
+                          },
+                          "hooks": {
+                            "type": [
+                              "object",
+                              "null"
+                            ],
+                            "properties": {
+                              "before_sleep": {
+                                "type": "string"
+                              },
+                              "after_wake": {
+                                "type": "string"
+                              }
+                            },
+                            "description": "The commands it runs around sleep, or `null` when it has none."
                           }
                         },
                         "required": [
@@ -2162,6 +2230,21 @@
                         "additionalProperties": false
                       },
                       "description": "Only when a secret is not simply under its own name: the variable (env) or the file each one fills, and the rules this sandbox narrowed it with"
+                    },
+                    "hooks": {
+                      "type": [
+                        "object",
+                        "null"
+                      ],
+                      "properties": {
+                        "before_sleep": {
+                          "type": "string"
+                        },
+                        "after_wake": {
+                          "type": "string"
+                        }
+                      },
+                      "description": "The commands it runs around sleep, or `null` when it has none."
                     }
                   },
                   "required": [
@@ -2292,6 +2375,29 @@
                   },
                   "private": {
                     "type": "boolean"
+                  },
+                  "hooks": {
+                    "type": "object",
+                    "properties": {
+                      "before_sleep": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 2000,
+                        "description": "A shell command run before it sleeps when idle, with 10 seconds to finish. `null` (on update) takes it away."
+                      },
+                      "after_wake": {
+                        "type": [
+                          "string",
+                          "null"
+                        ],
+                        "maxLength": 2000,
+                        "description": "A shell command run in the background each time it wakes. `null` (on update) takes it away."
+                      }
+                    },
+                    "additionalProperties": false,
+                    "description": "Commands it runs around sleep. On update, a hook left out stays; `hooks: null` takes both away."
                   }
                 },
                 "additionalProperties": false

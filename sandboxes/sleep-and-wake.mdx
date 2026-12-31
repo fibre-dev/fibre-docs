@@ -315,6 +315,54 @@ it, for example `pool_pre_ping=True` in SQLAlchemy, a keep-alive or retry option
 reconnect when a call fails with a connection error. Connections that arrive at the sandbox, such as visitors to
 its `url`, are not affected: each new visitor wakes it and is served.
 
+### Run something before it sleeps and after it wakes
+
+For the cases a client library does not cover, give the sandbox **hooks**: a command it runs **before it sleeps**,
+with 10 seconds to finish, and one it runs **after each wake**, in the background. Flush a buffer to disk, close a
+database pool cleanly, or tell a coordinator you are going quiet; then reconnect, refresh a token or re-register
+when you are back:
+
+<CodeGroup>
+```bash title="CLI" run
+fibre update "$SBX" --before-sleep 'sync' --after-wake 'date >> /tmp/wakes.log'
+fibre get "$SBX"   # … before sleep  sync · after wake  date >> /tmp/wakes.log
+```
+
+```typescript title="TypeScript" run
+await sbx.update({ hooks: { beforeSleep: "sync", afterWake: "date >> /tmp/wakes.log" } });
+console.log(sbx.hooks); // { beforeSleep: 'sync', afterWake: 'date >> /tmp/wakes.log' }
+```
+
+```python title="Python" run
+sbx.update(hooks={"before_sleep": "sync", "after_wake": "date >> /tmp/wakes.log"})
+print(sbx.hooks)  # {'before_sleep': 'sync', 'after_wake': 'date >> /tmp/wakes.log'}
+```
+
+```bash title="curl" run
+curl -sS -X PATCH "$FIBRE_API_URL/v1/sandboxes/$SBX" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"hooks": {"before_sleep": "sync", "after_wake": "date >> /tmp/wakes.log"}}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "id": "…",
+  "hooks": { "before_sleep": "sync", "after_wake": "date >> /tmp/wakes.log" }
+}
+```
+</Accordion>
+
+- **`before_sleep` has 10 seconds.** It runs when the sandbox has been idle for its idle timeout, then the sandbox
+  sleeps, whether the hook finished, failed or ran out of time. Keep it to quick work: a flush, a close, a message.
+- **`after_wake` never holds up the wake.** The request that woke the sandbox is answered at once; the hook runs
+  beside it, for up to 5 minutes.
+- **Both run like any command**, as the sandbox's user with its variables and secrets, under the names
+  `before-sleep` and `after-wake`: `fibre logs my-app after-wake` shows what one printed.
+- **Set them when you create it** (`--before-sleep`, `--after-wake`, `hooks` in the SDKs and the API, `[hooks]` in
+  [`fibre.toml`](/setup/fibre-toml)) **or change them any time.** A hook given as `""` (CLI) or `null` takes it away.
+
 ## When it sleeps
 
 A sandbox goes to sleep when nothing has happened in it for its **idle timeout**, which is 300 seconds (5 minutes)
