@@ -10617,6 +10617,233 @@
           }
         }
       }
+    },
+    "/v1/sandboxes/{id}/embed": {
+      "post": {
+        "tags": [
+          "Browser and desktop"
+        ],
+        "summary": "Make an embed link",
+        "operationId": "make-an-embed-link",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
+          }
+        ],
+        "description": "A link for your web app's <iframe>: the sandbox's terminal, desktop, browser or app (`preview`). Only the sites in `origins` may frame it; it works for an hour unless `expires_in_sec` says otherwise (a day at most) and can be opened again until then; `read_only` makes a desktop or browser watch-only. Ask for it on your server: your key never reaches the page. Guide: [embed in your app](/connect/embed).",
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "view": {
+                      "type": "string"
+                    },
+                    "url": {
+                      "type": "string",
+                      "description": "Put it in an <iframe src>"
+                    },
+                    "origins": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      }
+                    },
+                    "read_only": {
+                      "type": "boolean"
+                    },
+                    "expires_at": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "null for a public sandbox's preview: its address does not expire"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "view",
+                    "url",
+                    "origins",
+                    "read_only",
+                    "expires_at"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`sandbox_not_found`: No sandbox with this id in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`desktop_unavailable`: The desktop did not come up after the create (the image is not a Fibre desktop image, or it failed to start)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`missing_credentials`, `invalid_api_key`: no key, or a wrong, revoked or expired one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "view": {
+                    "type": "string",
+                    "enum": [
+                      "terminal",
+                      "desktop",
+                      "browser",
+                      "preview"
+                    ],
+                    "description": "What the link shows: terminal (a shell), desktop, browser (the sandbox's browser, its tabs), preview (the app at its address)"
+                  },
+                  "origins": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "maxLength": 253
+                    },
+                    "minItems": 1,
+                    "maxItems": 10,
+                    "description": "The sites that may show it in an <iframe>: https origins, or http://localhost while developing"
+                  },
+                  "expires_in_sec": {
+                    "type": "integer",
+                    "minimum": 60,
+                    "maximum": 86400,
+                    "description": "How long the link works: an hour unless given, a day at most"
+                  },
+                  "read_only": {
+                    "type": "boolean",
+                    "description": "Watch only: the desktop or browser takes no keys, pointer or clipboard"
+                  },
+                  "port": {
+                    "type": "integer",
+                    "minimum": 1,
+                    "maximum": 65535,
+                    "description": "preview: a published port's address instead of the sandbox's"
+                  }
+                },
+                "required": [
+                  "view",
+                  "origins"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Browser and desktop"
+        ],
+        "summary": "Revoke a sandbox's embed links",
+        "operationId": "revoke-embed-links",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            },
+            "description": "The sandbox's ID (`sbx-…`), or the snapshot's name, key's or webhook's ID."
+          }
+        ],
+        "description": "Every embed link of the sandbox stops working; open pages lose their connection at once. Guide: [embed in your app](/connect/embed).",
+        "responses": {
+          "200": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "revoked": {
+                      "type": "integer"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "revoked"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "`sandbox_not_found`: No sandbox with this id in the organization",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "`desktop_unavailable`: The desktop did not come up after the create (the image is not a Fibre desktop image, or it failed to start)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "`missing_credentials`, `invalid_api_key`: no key, or a wrong, revoked or expired one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "tags": [
@@ -10634,7 +10861,7 @@
     },
     {
       "name": "Browser and desktop",
-      "description": "Links to a sandbox's browser (for Playwright, Puppeteer or any DevTools client, and a live view) and to its desktop. Guides: [browser](/connect/browser), [desktop](/connect/desktop)."
+      "description": "Links to a sandbox's browser (for Playwright, Puppeteer or any DevTools client, and a live view) and to its desktop. Guides: [browser](/connect/browser), [desktop](/connect/desktop), and embed links for your own web app ([embed in your app](/connect/embed))."
     },
     {
       "name": "Snapshots",

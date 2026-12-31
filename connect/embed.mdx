@@ -1,0 +1,168 @@
+---
+title: "Embed in your app"
+icon: "window-maximize"
+description: "Show your users a sandbox inside your own web app: its terminal, desktop, browser or the app it builds, in an iframe, with your API key kept on your server."
+---
+
+You are building a product on Fibre, and your users want to **see what the agent is doing**: the commands it runs, the
+app it builds, the browser it drives. With an **embed link**, your server asks Fibre for a link and your page puts it
+in an `<iframe>`. That is all:
+
+- **Four views**: a **terminal**, the **desktop**, the sandbox's **browser** with its tabs, or a **preview** of the app
+  at its address.
+- **Your key never reaches the page.** The link opens one view of one sandbox, nothing else, and stops working when
+  it expires.
+- **Only your sites can show it.** You name them, and a browser refuses to show the link anywhere else.
+- **Watch only, if you want**: a read-only desktop or browser shows everything and takes no keys, clicks or
+  clipboard. Your user watches the agent without getting in its way.
+- **It survives a reload.** The link works until it expires, and a sandbox that went to sleep wakes when the page
+  connects.
+
+## Show a terminal
+
+Ask for the link on your server, with the sites that will show it:
+
+<CodeGroup>
+```bash title="CLI" run
+EMBED_SBX=$(fibre create --lifetime 15m --label docs=embed --json | jq -r .id)
+fibre embed "$EMBED_SBX" terminal --origin https://app.example.com --expires 1h
+```
+
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+const sbx = await Sandbox.create({ lifetime: 900, labels: { docs: "embed" } });
+const link = await sbx.embed({ view: "terminal", origins: ["https://app.example.com"], expiresIn: 3600 });
+console.log(link.url, link.expiresAt);
+```
+
+```python title="Python" run
+from fibre import Sandbox
+
+sbx = Sandbox.create(lifetime=900, labels={"docs": "embed"})
+link = sbx.embed("terminal", origins=["https://app.example.com"], expires_in=3600)
+print(link["url"], link["expires_at"])
+```
+
+```bash title="curl" run
+SBX=$(curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" -H "Authorization: Bearer $FIBRE_API_KEY" \
+  -H "Content-Type: application/json" -d '{"lifetime_sec": 900, "labels": {"docs": "embed"}}' | jq -r .id)
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/embed" -H "Authorization: Bearer $FIBRE_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"view": "terminal", "origins": ["https://app.example.com"], "expires_in_sec": 3600}' \
+  | jq '{view, origins, read_only}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "view": "terminal",
+  "origins": ["https://app.example.com"],
+  "read_only": false
+}
+```
+</Accordion>
+
+Then your page shows it:
+
+```html title="your page" norun reason="HTML for your web app"
+<iframe src="LINK_FROM_YOUR_SERVER" style="width: 100%; height: 480px; border: 0"></iframe>
+```
+
+Each time the terminal connects it starts a new shell in the sandbox. The link works for an hour unless
+`expires_in_sec` says otherwise, a day at most: hand out a new one when it ends.
+
+## The four views
+
+| `view` | What your user sees | Notes |
+|---|---|---|
+| `terminal` | A shell in the sandbox, in a terminal that fits the frame | Takes keys: it is your user's own shell |
+| `desktop` | The [desktop](/connect/desktop) | `read_only: true` to watch only |
+| `browser` | The sandbox's [browser](/connect/browser) and its tabs | Starts the browser if needed; `read_only: true` to watch only |
+| `preview` | The app at its [address](/connect/public-urls), or one published `port` | A [private](/connect/private-urls) sandbox's preview is a share link that ends with the embed |
+
+## Watch an agent work
+
+Give your user a live view of the desktop or browser an agent is driving, without letting them click into it:
+
+<CodeGroup>
+```bash title="CLI" norun reason="needs a sandbox with a desktop; the terminal example above runs"
+fibre embed "$DESK" desktop --origin https://app.example.com --read-only
+```
+
+```typescript title="TypeScript" norun reason="needs a sandbox with a desktop"
+const watch = await desk.embed({ view: "desktop", origins: ["https://app.example.com"], readOnly: true });
+```
+
+```python title="Python" norun reason="needs a sandbox with a desktop"
+watch = desk.embed("desktop", origins=["https://app.example.com"], read_only=True)
+```
+</CodeGroup>
+
+A read-only link shows the screen as it changes and passes no keys, pointer or clipboard to the sandbox, whatever the
+page sends.
+
+## Show the app it builds
+
+A `preview` is the app at its address. For a port other than the main one, publish it first (`public_ports`) and
+name it with `port`:
+
+<CodeGroup>
+```bash title="CLI" run
+fibre url "$EMBED_SBX" 5173 >/dev/null
+fibre embed "$EMBED_SBX" preview --origin https://app.example.com --port 5173 --json | jq -r .url
+```
+
+```bash title="curl" run
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/embed" -H "Authorization: Bearer $FIBRE_API_KEY" \
+  -H "Content-Type: application/json" -d '{"view": "preview", "origins": ["https://app.example.com"]}' | jq '{view, expires_at}'
+```
+</CodeGroup>
+
+The app answers its own requests, so **whether it may be framed is up to its own headers**. A public sandbox's
+preview is its address and does not expire (`expires_at` is `null`); a private sandbox's preview is a
+[share link](/connect/private-urls) that ends with the embed.
+
+## Which sites may show it
+
+`origins` lists the sites allowed to frame the link: `https://` origins such as `https://app.example.com`, up to 10,
+and `http://localhost:<port>` or `http://127.0.0.1:<port>` while you develop. Fibre sends them to the browser as the
+page's `frame-ancestors`, so **every current browser refuses to show the link on any other site**. A link whose time
+is up shows a short notice in your frame instead.
+
+## Revoke them
+
+Revoke every embed link of a sandbox at once: open pages stop and their connections close.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre embed "$EMBED_SBX" --revoke
+fibre delete "$EMBED_SBX"
+```
+
+```typescript title="TypeScript" run
+console.log(await sbx.revokeEmbeds());
+await sbx.delete();
+```
+
+```python title="Python" run
+print(sbx.revoke_embeds())
+sbx.delete()
+```
+
+```bash title="curl" run
+curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX/embed" -H "Authorization: Bearer $FIBRE_API_KEY" | jq '{revoked}'
+curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer $FIBRE_API_KEY" >/dev/null
+```
+</CodeGroup>
+
+## Errors
+
+| Status | Code | What happened |
+|---|---|---|
+| 400 | `validation_failed` | No `origins`, an origin that is not `https://` (or localhost), `read_only` on a terminal or preview, `port` on anything but a preview, or a port with no address |
+| 403 | `insufficient_scope` or `role_forbidden` | The key, or its person's role, may not change this sandbox (`sandboxes.write`) |
+| 404 | `sandbox_not_found` | No sandbox with that ID in your account |
+| 409 | `browser_unavailable` | A browser view of a sandbox whose image has no browser |
+| 402 | `payment_required` | The sandbox cannot wake: see [billing](/production/usage) |

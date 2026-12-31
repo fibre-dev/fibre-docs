@@ -183,6 +183,7 @@ To let a coding agent use sandboxes through tools instead of commands, add Fibre
 | `fibre commands`, `logs`, `kill` | Background commands: list them, read their output, stop them |
 | `fibre url`, `open`, `browser`, `desktop` | Addresses and links |
 | `fibre wait-port <sandbox> <port>` | Wait until a server in it listens (`--timeout 30s`); see [wait until it listens](/sandboxes/running-commands#wait-until-it-listens) |
+| `fibre embed <sandbox> [terminal\|desktop\|browser\|preview] --origin <sites>` | [Embed in your app](/connect/embed): a link for your web app's `<iframe>`, framed only by the named sites (`--read-only`, `--expires`, `--port`, `--revoke`) |
 | `fibre share <sandbox> [port]`, `--list`, `--revoke <id>` | [Private URLs and share links](/connect/private-urls): a link that opens a private sandbox's address (`--expires`, `--note`); `fibre create --private` and `fibre update --private` or `--public` set who its addresses answer |
 | `fibre snapshot create`, `list`, `delete` | Snapshots |
 | `fibre schedule add`, `list`, `run`, `remove` | Run a command in a sandbox on a schedule: see [Schedules](/sandboxes/schedules) |
