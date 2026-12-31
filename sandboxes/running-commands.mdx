@@ -83,9 +83,7 @@ curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/exec" \
 {
   "exit_code": 0,
   "stdout": "hello from Linux\nPython 3.11.2\n",
-  "stderr": "",
-  "stdout_truncated": false,
-  "stderr_truncated": false
+  "stderr": ""
 }
 ```
 </Accordion>
@@ -100,7 +98,7 @@ A few things are worth knowing:
   itself, such as an unknown sandbox.
 - **Over HTTP, an exec stops after 30 seconds** (the command is stopped and the answer is `504 exec_timeout`) and
   keeps at most 4 MB of each output stream. If the output was
-  cut, `stdout_truncated` or `stderr_truncated` is `true`. An exec runs in the sandbox's default directory with the
+  cut, the answer also has `stdout_truncated` or `stderr_truncated` set to `true`. An exec runs in the sandbox's default directory with the
   sandbox's environment. For anything longer, or to choose a directory or add variables, use a background command.
 - **In the SDKs, `sbx.run()` has no time limit**, because it starts a background command and waits for it for
   you. Pass a `timeout` in seconds if you want it stopped after a while, and `cwd` and `env` if you need them.
@@ -638,6 +636,31 @@ curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
 curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands/$SERVER/kill" \
   -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" -d '{}'
 ```
+
+### Wait until it listens
+
+A server takes a moment to start. Before you send it requests, wait until it listens on its port: one call, which
+returns as soon as the port is open, on any address, and fails after a timeout if it never opens.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre exec "$SBX" --detach --keep -- sh -c 'sleep 2; exec python3 -m http.server 8001'
+fibre wait-port "$SBX" 8001          # port 8001 of sbx-… is listening (2.4 s)
+```
+
+```typescript title="TypeScript" run
+await sbx.spawn(["sh", "-c", "sleep 2; exec python3 -m http.server 8001"], { keep: true });
+await sbx.waitForPort(8001); // returns once it listens; throws a TimeoutError after 30 s (or { timeout })
+```
+
+```python title="Python" run
+sbx.spawn(["sh", "-c", "sleep 2; exec python3 -m http.server 8001"], keep=True)
+sbx.wait_for_port(8001)  # returns once it listens; raises FibreTimeoutError after 30 s (or timeout=)
+```
+</CodeGroup>
+
+It works with any image and any server: it watches the sandbox's own list of open ports, so the server needs no
+health endpoint and the image needs no extra tools.
 
 ## Working directory and environment
 

@@ -185,6 +185,7 @@ To let a coding agent use sandboxes through tools instead of commands, add Fibre
 | `fibre paste <sandbox>` | Send the image on your clipboard (a screenshot) into it and put its path on your clipboard |
 | `fibre commands`, `logs`, `kill` | Background commands: list them, read their output, stop them |
 | `fibre url`, `open`, `browser`, `desktop` | Addresses and links |
+| `fibre wait-port <sandbox> <port>` | Wait until a server in it listens (`--timeout 30s`); see [wait until it listens](/sandboxes/running-commands#wait-until-it-listens) |
 | `fibre share <sandbox> [port]`, `--list`, `--revoke <id>` | [Private URLs and share links](/connect/private-urls): a link that opens a private sandbox's address (`--expires`, `--note`); `fibre create --private` and `fibre update --private` or `--public` set who its addresses answer |
 | `fibre snapshot create`, `list`, `delete` | Snapshots |
 | `fibre schedule add`, `list`, `run`, `remove` | Run a command in a sandbox on a schedule: see [Schedules](/sandboxes/schedules) |

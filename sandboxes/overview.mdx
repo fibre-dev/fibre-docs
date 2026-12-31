@@ -347,6 +347,28 @@ one sandbox, asked for twice
   mixed up with another create.
 - **The SDKs do this for you.** Every `Sandbox.create()` sends its own key, so the SDK's automatic
   retries never create a second sandbox.
+- **Give the SDK your own key** when the whole job may run again, such as a queue worker that crashed after the
+  create: the same key returns the same sandbox, however many times the job runs.
+
+<CodeGroup>
+```typescript title="TypeScript" run
+const job = `job-${crypto.randomUUID()}`; // in a real job: its own ID, the same on every run
+const once = await Sandbox.create({ lifetime: 300, idempotencyKey: job });
+const retried = await Sandbox.create({ lifetime: 300, idempotencyKey: job });
+console.log(once.id === retried.id); // true: one sandbox, asked for twice
+await once.delete();
+```
+
+```python title="Python" run
+import uuid
+
+job = f"job-{uuid.uuid4()}"           # in a real job: its own ID, the same on every run
+once = Sandbox.create(lifetime=300, idempotency_key=job)
+retried = Sandbox.create(lifetime=300, idempotency_key=job)
+print(once.id == retried.id)  # True: one sandbox, asked for twice
+once.delete()
+```
+</CodeGroup>
 
 ## Delete it
 

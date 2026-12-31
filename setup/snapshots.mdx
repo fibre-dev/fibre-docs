@@ -281,12 +281,13 @@ A sandbox created from a snapshot shares some things with the snapshot and has o
 |---|---|---|
 | Files, installed packages | ✓ (as its own copy: changes in one sandbox never affect another) | |
 | Running programs and their memory | ✓ | |
-| Image, size, runtime, environment, exposed port | ✓ | |
+| Image, size, runtime, exposed port | ✓ | |
+| Environment variables | ✓ | Add or change some with `env_vars`: they win over the snapshot's |
 | ID, `url`, labels, lifetime, idle timeout | | ✓ |
 
 <Note>
-**When you create a sandbox from a snapshot, you can only set `lifetime_sec`, `idle_timeout_sec` and `labels`.**
-Everything else comes from the snapshot. If you send another setting, the request is refused with
+**When you create a sandbox from a snapshot, you can set `lifetime_sec`, `idle_timeout_sec`, `labels` and
+`env_vars`.** Everything else comes from the snapshot. If you send another setting, the request is refused with
 `400 snapshot_fields_fixed`.
 </Note>
 
@@ -387,7 +388,12 @@ ports. Use it to try several ideas from the same point, or to hand a copy of a w
 ```bash title="Terminal" norun reason="needs a sandbox of your own"
 fibre fork my-app                     # my-app-copy
 fibre fork my-app try --count 3       # try-1, try-2 and try-3
+fibre fork my-app staging --env API_URL=https://staging.example.com   # the same, pointed elsewhere
 ```
+
+**A copy can have its own variables.** With `--env` (or `env_vars` on the create), every command run in the copy gets
+the new values, over the original's. Programs that were already running when the snapshot was taken are the same
+programs, so they keep the environment they started with: restart them to pick up a change.
 
 A copy has the processes a snapshot keeps: on `vm` every running program; on `standard` the sandbox's main program,
 the programs started with `keep` and, with Fibre's default image, those started over SSH or from `fibre shell` (see
