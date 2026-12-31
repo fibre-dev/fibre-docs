@@ -53,6 +53,32 @@ A key from the dashboard can do everything your account can do. That is convenie
 anywhere else. For a CI job, a script or an agent, it is much safer to create **a key that can do only what that
 job needs**. If such a key leaks, the damage is limited to what it was allowed to do.
 
+## No account yet: let an agent start it
+
+An agent working on a server, in CI or inside a sandbox has no browser to sign in with. It can still get you started:
+`fibre signup` shows a page and a code, **you** open the page on any device, check the code, and confirm with your
+email address. The agent then has a key to your new account and carries on by itself.
+
+```bash title="Terminal" norun reason="creates a real account"
+fibre signup
+# To create a Fibre account, a person opens this page and checks the code:
+#   https://console.fibre.dev/signup?code=WXYZ-4821
+#   code: WXYZ-4821   (works for 10 minutes)
+# Waiting for the account…
+# Account created for you@example.com. The key is saved here; next: fibre create --name my-app
+```
+
+An agent that talks to you through a chat uses `fibre signup --json`: its first line carries the link and the code
+to pass on to you, and the last line the result.
+
+- **Only new accounts.** An address that already has an account gets an email saying so, and nothing is created or
+  handed over. To give an agent a key to your existing account, make one here, or with `fibre login` on a computer
+  with a browser.
+- **You see who asked.** The page names the machine that started it and shows the code to compare. Only continue if
+  you started this.
+- **Short-lived.** The code works once, for 10 minutes. The key is an ordinary key: listed on the console's API keys
+  page and revocable at any time.
+
 ## A key for one job
 
 <Steps>
