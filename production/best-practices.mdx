@@ -1,92 +1,493 @@
 ---
 title: "Best practices"
 icon: "list-check"
-description: "How to use Fibre well in production: one sandbox per unit of work, reused through sleep, with lifetimes, labels, safe retries, snapshots for fast starts, secrets by name, and nothing left running by accident."
+description: "How teams run Fibre well in production: a sandbox per unit of work, reused through sleep, safe retries, snapshots and checkpoints, keys that stay protected, previews that stay private, and an eye on what each sandbox costs. With code for every practice."
 ---
 
-Fibre sandboxes are cheap to start and cost nothing for compute while they sleep, so the right patterns are a little different
-from the ones you may know from servers or containers. This page collects the practices that make an app on Fibre
-fast, cheap and safe. Each one links to the page that shows it working.
+Fibre sandboxes start in moments, keep their memory while they sleep, and **cost nothing for compute while they
+sleep**. That changes which patterns work best: instead of building and throwing away environments, you keep one per
+unit of work and let it sleep between uses. This page collects the practices that make an app on Fibre fast, cheap
+and safe, each with the code that does it. Every example runs as written.
+
+| Practice | Why it pays |
+|---|---|
+| [A sandbox per unit of work, reused](#give-each-unit-of-work-its-own-sandbox-and-reuse-it) | Setup is paid once; the next step starts where the last one ended |
+| [Idle timeout and lifetime that fit](#set-an-idle-timeout-that-fits-and-a-lifetime-if-you-want-one) | Sleep early, delete automatically |
+| [Clean up in `finally`](#clean-up-and-check-that-you-did) | Nothing left running after an error |
+| [Safe retries](#make-retries-safe) | One sandbox per request, however many times it is sent |
+| [Snapshots for slow setup](#start-from-a-snapshot-when-setup-takes-time) | Every new sandbox starts already prepared |
+| [Checkpoints before risky steps](#take-a-checkpoint-before-a-risky-step) | Any mistake is one call to undo |
+| [Background commands, and wait for ports](#run-long-work-in-the-background) | No time limits, no guessing when a server is ready |
+| [Protected keys with rules](#keep-keys-protected-and-give-them-only-what-they-need) | Code uses a key without ever holding it |
+| [A network that fits the code](#limit-what-untrusted-code-can-reach) | Untrusted code reaches only what it needs |
+| [Private previews](#keep-previews-private) | Only the people you choose see the app; strangers do not wake it |
+| [Watch what each sandbox costs](#watch-what-each-sandbox-costs) | Spending you can see per sandbox, live |
+| [Fan out within your limits](#fan-out-within-your-limits) | Hundreds of tasks without hitting your plan's limit |
 
 ## Give each unit of work its own sandbox, and reuse it
 
 Decide what one sandbox is for: one user of your app, one conversation with an agent, one task, one test run. Then
-**keep using that sandbox for as long as that unit of work lasts**, instead of creating a new one for each step.
+**keep using that sandbox for as long as that unit of work lasts**. Between uses it sleeps with its memory, files and
+running programs, and the next call wakes it exactly where it was, with dependencies installed and data loaded.
 
-A sandbox that is not in use goes to sleep with its memory, files and running programs, and costs nothing for
-compute while it sleeps. The next call wakes it exactly where it was, with dependencies still installed and data
-still loaded. Creating a fresh sandbox each time throws all of that away and makes every step pay for setup again.
+Give it **labels** that say what it belongs to, and find it again by label:
 
-To find a sandbox again later, give it **labels** that say what it belongs to, such as `{"user": "42"}`, and look it
-up by label. See [a sandbox per user](/use-cases/sandbox-per-user).
+<CodeGroup>
+```bash title="CLI" run
+SBX=$(fibre list --label user=42 --label docs=best-practices --json | jq -r '.[0].id // empty')
+[ -n "$SBX" ] || SBX=$(fibre create --label user=42 --label docs=best-practices --idle-timeout 2m --lifetime 20m --json | jq -r .id)
+echo "$SBX"   # the same sandbox every time for user 42
+```
+
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+/** The sandbox of one user: found by its label, made the first time. */
+async function sandboxFor(user: string): Promise<Sandbox> {
+  for await (const s of Sandbox.list({ labels: { user, docs: "best-practices" } })) return s;
+  return Sandbox.create({ labels: { user, docs: "best-practices" }, idleTimeout: 120, lifetime: 1200 });
+}
+
+const sbx = await sandboxFor("42");
+console.log((await sandboxFor("42")).id === sbx.id); // true: one sandbox per user
+```
+
+```python title="Python" run
+from fibre import Sandbox
+
+def sandbox_for(user: str) -> Sandbox:
+    """The sandbox of one user: found by its label, made the first time."""
+    for s in Sandbox.list(labels={"user": user, "docs": "best-practices"}):
+        return s
+    return Sandbox.create(labels={"user": user, "docs": "best-practices"}, idle_timeout=120, lifetime=1200)
+
+sbx = sandbox_for("42")
+print(sandbox_for("42").id == sbx.id)  # True: one sandbox per user
+```
+</CodeGroup>
+
+A whole repository's environment can be described once in a [`fibre.toml`](/setup/fibre-toml), so every teammate and
+agent gets the same sandbox from `fibre create`. See also [a sandbox per user](/use-cases/sandbox-per-user).
 
 ## Set an idle timeout that fits, and a lifetime if you want one
 
-- **Lifetime:** a sandbox is kept until you delete it. Give it a lifetime only when it should delete itself, such
-  as a sandbox per conversation that may be abandoned. A lifetime counts from when you set it, and you can extend
-  or remove it.
-- **Idle timeout:** how long a sandbox waits with nothing happening before it sleeps, 5 minutes unless you set it.
-  Shorter saves money; longer keeps it awake through pauses. A sandbox serving a page to people can sleep after a
-  minute: the next visitor wakes it.
+- **Idle timeout**: how long a sandbox waits with nothing happening before it sleeps (5 minutes unless you set it).
+  A sandbox serving a page to people can sleep after a minute: the next visitor wakes it.
+- **Lifetime**: a sandbox is kept until you delete it. Give it a lifetime when it should delete itself, such as one
+  per conversation that may be abandoned. It counts from when you set it, and you can extend or remove it any time.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre update "$SBX" --idle-timeout 1m --lifetime 1h
+```
+
+```typescript title="TypeScript" run
+await sbx.update({ idleTimeout: 60, lifetime: 3600 });
+```
+
+```python title="Python" run
+sbx.update(idle_timeout=60, lifetime=3600)
+```
+</CodeGroup>
 
 See [sleep and wake](/sandboxes/sleep-and-wake).
 
 ## Clean up, and check that you did
 
-Delete a sandbox when its work is done: one you do not delete is kept, and its storage counts towards your bill. Run your clean-up in a `finally`
-block (or with `with` in Python), so a failure in the middle does not leave sandboxes behind. Every so often, list
-sandboxes by label and delete the ones whose work has ended. [Usage](/production/usage) shows what is running and
-what it costs.
+Delete a sandbox when its work is done: one you do not delete is kept, and its storage counts towards your bill. Put
+the delete in a `finally` block (or use `with` in Python), so a failure in the middle leaves nothing behind:
+
+<CodeGroup>
+```typescript title="TypeScript" run
+const job = await Sandbox.create({ labels: { docs: "best-practices", task: "report" }, lifetime: 600 });
+try {
+  await job.run("echo the work goes here");
+} finally {
+  await job.delete();
+}
+```
+
+```python title="Python" run
+with Sandbox.create(labels={"docs": "best-practices", "task": "report"}, lifetime=600) as job:
+    job.run("echo the work goes here")
+# deleted here, even if the work raised
+```
+
+```bash title="CLI" run
+fibre run --rm --label docs=best-practices -- echo the work goes here   # a sandbox for one command, deleted after
+```
+</CodeGroup>
+
+**Sweep now and then**: list the sandboxes of a kind by label and delete the ones whose work has ended. A
+`lifetime` on each does this for you.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre list --label docs=best-practices --label task=report --json | jq -r '.[].id' | xargs -r -n1 fibre delete
+```
+
+```typescript title="TypeScript" run
+for await (const s of Sandbox.list({ labels: { docs: "best-practices", task: "report" } })) await s.delete();
+```
+
+```python title="Python" run
+for s in Sandbox.list(labels={"docs": "best-practices", "task": "report"}):
+    s.delete()
+```
+</CodeGroup>
 
 ## Make retries safe
 
-Networks fail, and a request can succeed even though its answer never reaches you. The SDKs retry temporary
-failures for you. If you call the API yourself, send an **`Idempotency-Key`** header when you create a sandbox, so
-that sending the same request twice creates only one sandbox. See
-[errors, retries and limits](/production/errors-and-limits).
+A request can succeed even though its answer never reaches you. The SDKs retry temporary failures with the same key,
+so they never make a second sandbox. **When the whole job may run again**, a queue worker that crashed after the
+create for example, give the create **your own key**, such as the job's ID:
+
+<CodeGroup>
+```typescript title="TypeScript" run
+const jobId = `job-${crypto.randomUUID()}`; // in your app: the job's own ID, the same on every run
+const first = await Sandbox.create({ idempotencyKey: jobId, lifetime: 300, labels: { docs: "best-practices" } });
+const rerun = await Sandbox.create({ idempotencyKey: jobId, lifetime: 300, labels: { docs: "best-practices" } });
+console.log(first.id === rerun.id); // true
+await first.delete();
+```
+
+```python title="Python" run
+import uuid
+
+job_id = f"job-{uuid.uuid4()}"  # in your app: the job's own ID, the same on every run
+first = Sandbox.create(idempotency_key=job_id, lifetime=300, labels={"docs": "best-practices"})
+rerun = Sandbox.create(idempotency_key=job_id, lifetime=300, labels={"docs": "best-practices"})
+print(first.id == rerun.id)  # True
+first.delete()
+```
+
+```bash title="curl" run
+KEY=$(uuidgen)
+create() {
+  curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" -H "Idempotency-Key: $KEY" \
+    -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+    -d '{"lifetime_sec": 300, "labels": {"docs": "best-practices"}}' | jq -r .id
+}
+A=$(create); B=$(create)
+[ "$A" = "$B" ] && echo "one sandbox, asked for twice"
+curl -sS -o /dev/null -X DELETE "$FIBRE_API_URL/v1/sandboxes/$A" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+See [errors, retries and limits](/production/errors-and-limits).
 
 ## Start from a snapshot when setup takes time
 
-If every sandbox needs the same slow preparation, such as cloning a repository, installing dependencies or loading
-a model, do it once in one sandbox and **save it as a [snapshot](/setup/snapshots)**. New sandboxes start from the
-snapshot already prepared, with its memory and running programs. For a prepared filesystem without memory, build an
-[image](/setup/images) from a Dockerfile instead.
+If every sandbox needs the same slow preparation, such as cloning a repository, installing dependencies or loading a
+model, do it once and **save it as a [snapshot](/setup/snapshots)**. Every new sandbox starts from it already
+prepared, with its memory and running programs:
+
+<CodeGroup>
+```typescript title="TypeScript" run
+await sbx.run("mkdir -p /work/app && echo prepared > /work/app/state.txt");
+const prepared = await sbx.snapshot({ name: `bp-ready-${Date.now()}` });
+const fresh = await Sandbox.create({ snapshot: prepared.name, lifetime: 600 });
+console.log((await fresh.run("cat /work/app/state.txt")).stdout); // prepared
+await fresh.delete();
+await prepared.delete();
+```
+
+```python title="Python" run
+import time
+
+sbx.run("mkdir -p /work/app && echo prepared > /work/app/state.txt")
+prepared = sbx.snapshot(name=f"bp-ready-{int(time.time())}")
+fresh = Sandbox.create(snapshot=prepared.name, lifetime=600)
+print(fresh.run("cat /work/app/state.txt").stdout)  # prepared
+fresh.delete()
+prepared.delete()
+```
+
+```bash title="CLI" norun reason="takes a snapshot of a sandbox of your own"
+fibre snapshot create app-ready --from my-app
+fibre create --snapshot app-ready        # starts already prepared
+```
+</CodeGroup>
+
+A copy can have its own variables (`env` with `snapshot`, or `fibre fork --env`). For a prepared filesystem without
+memory, build an [image](/setup/images) from a Dockerfile instead.
+
+## Take a checkpoint before a risky step
+
+A migration, an upgrade, an agent let loose on the repository: take a [checkpoint](/sandboxes/checkpoints) first.
+It holds the files, memory and running programs; a rewind puts them back in place, in moments.
+
+<CodeGroup>
+```typescript title="TypeScript" run
+await sbx.checkpoint("before-migration");
+await sbx.run("rm -rf /work/app"); // the risky step went wrong
+await sbx.rewind("before-migration");
+console.log((await sbx.run("cat /work/app/state.txt")).stdout); // prepared: back
+```
+
+```python title="Python" run
+sbx.checkpoint("before-migration-py")
+sbx.run("rm -rf /work/app")  # the risky step went wrong
+sbx.rewind("before-migration-py")
+print(sbx.run("cat /work/app/state.txt").stdout)  # prepared: back
+```
+
+```bash title="CLI" run
+fibre exec "$SBX" -- sh -c 'mkdir -p /work/app && echo prepared > /work/app/state.txt'
+fibre checkpoint "$SBX" before-migration-cli
+fibre exec "$SBX" -- rm -rf /work/app
+fibre rewind "$SBX" before-migration-cli -y
+fibre exec "$SBX" -- cat /work/app/state.txt   # prepared: back
+```
+</CodeGroup>
+
+`fibre prompt` takes one before every agent turn by itself, so an agent's turn is always one `fibre rewind` to undo.
 
 ## Run long work in the background
 
-A quick command can run and wait. Installs, test suites, builds and agents can take minutes: start them as
-**background commands** and follow their output as it is written. They have no time limit, keep the sandbox awake
-while they run, and you can reattach to them by ID from anywhere. Start servers with `keep` so they carry on across
-sleep and wake. See [run commands](/sandboxes/running-commands).
+Installs, test suites, builds and agents can take minutes: start them as **background commands** and follow their
+output. They have no time limit and keep the sandbox awake while they run. Start servers with `keep` so they carry
+on across sleep and wake, and **wait for the port** instead of sleeping and hoping:
 
-## Keep secrets out of code and out of reach
+<CodeGroup>
+```typescript title="TypeScript" run
+await sbx.spawn(["python3", "-m", "http.server", "8000"], { cwd: "/work", keep: true });
+await sbx.waitForPort(8000); // returns as soon as it listens
+```
 
-Store API keys and passwords as [secrets](/production/secrets) and give them **by name to the one command** that
-needs them. Never print a secret, never put one in `env_vars`, and never put your account's API key in a sandbox:
-give code inside a sandbox a [key for that one sandbox](/get-started/api-keys#a-key-for-one-sandbox) instead.
+```python title="Python" run
+sbx.spawn(["python3", "-m", "http.server", "8001"], cwd="/work", keep=True)
+sbx.wait_for_port(8001)  # returns as soon as it listens
+```
+
+```bash title="CLI" run
+fibre exec "$SBX" --detach --keep -- python3 -m http.server 8002
+fibre wait-port "$SBX" 8002
+```
+</CodeGroup>
+
+A program that should come back if it fails: run it under a small loop with `keep`, such as
+`sh -c 'until node server.js; do sleep 1; done'`. See [run commands](/sandboxes/running-commands).
+
+## Keep keys protected, and give them only what they need
+
+Store API keys as [protected secrets](/production/secrets). The sandbox holds a stand-in, and Fibre adds the real key
+only on requests to the service it belongs to, so **code in the sandbox can use a key but never read it**. Then give
+each key only what it needs: read-only for a GitHub token that only clones, a cap on how often a model key is used.
+
+<CodeGroup>
+```bash title="CLI" norun reason="uses keys of your own"
+fibre secret set GITHUB_TOKEN --read-only          # clone and fetch work; push and merge are refused
+fibre secret update ANTHROPIC_API_KEY --per-minute 60
+fibre exec my-app --secret GITHUB_TOKEN -- git clone https://github.com/acme/app /work/app
+fibre secret log my-app                            # every request made with each key
+```
+
+```typescript title="TypeScript" norun reason="uses keys of your own"
+import { Secret } from "@fibre-dev/sdk";
+
+await Secret.update("GITHUB_TOKEN", { readOnly: true });
+await sbx.run("git clone https://github.com/acme/app /work/app", { secrets: ["GITHUB_TOKEN"] });
+```
+
+```python title="Python" norun reason="uses keys of your own"
+from fibre import Secret
+
+Secret.update("GITHUB_TOKEN", read_only=True)
+sbx.run("git clone https://github.com/acme/app /work/app", secrets=["GITHUB_TOKEN"])
+```
+</CodeGroup>
+
+Never put your account's API key in a sandbox: give code inside one a
+[key for that one sandbox](/get-started/api-keys#a-key-for-one-sandbox) instead.
 
 ## Limit what untrusted code can reach
 
-For code written by a model or uploaded by a user, limit the sandbox's [network](/production/network) to what the
-code needs, such as a package index, or block it entirely. Code that cannot reach anywhere cannot send anything
-anywhere, whatever it found.
+For code written by a model or uploaded by a user, give the sandbox only the [network](/production/network) its code
+needs, such as a package index, or none. Code that cannot reach anywhere cannot send anything anywhere:
+
+<CodeGroup>
+```typescript title="TypeScript" run
+const untrusted = await Sandbox.create({ network: { allow: ["pypi.org", "files.pythonhosted.org"] }, lifetime: 600 });
+console.log((await untrusted.run("curl -s -o /dev/null -w '%{http_code}' https://pypi.org/simple/ || true")).stdout); // 200
+await untrusted.delete();
+```
+
+```python title="Python" run
+untrusted = Sandbox.create(network={"allow": ["pypi.org", "files.pythonhosted.org"]}, lifetime=600)
+print(untrusted.run("curl -s -o /dev/null -w '%{http_code}' https://pypi.org/simple/ || true").stdout)  # 200
+untrusted.delete()
+```
+
+```bash title="CLI" run
+fibre run --rm --no-network -- python3 -c "print('no network, nowhere to send anything')"
+```
+</CodeGroup>
+
+## Keep previews private
+
+An app you are building, an admin panel, a customer's preview: make the sandbox [private](/connect/private-urls)
+and hand out links. Your app needs no sign-in code, and a visit without a link does not even wake the sandbox.
+
+<CodeGroup>
+```typescript title="TypeScript" run
+await sbx.update({ private: true });
+const link = await sbx.share({ note: "for the design review", expiresIn: 3600 });
+console.log(link.url); // https://sbx-….fibre.run/?fibre_link=fl_…
+```
+
+```python title="Python" run
+sbx.update(private=True)
+link = sbx.share(note="for the design review", expires_in=3600)
+print(link["url"])  # https://sbx-….fibre.run/?fibre_link=fl_…
+```
+
+```bash title="CLI" run
+fibre update "$SBX" --private
+fibre share "$SBX" --note "for the design review" --expires 1h
+```
+</CodeGroup>
+
+## Watch what each sandbox costs
+
+`fibre top` shows every sandbox's CPU, memory and cost live; your code can read the same numbers, without waking a
+sandbox, to report spending or stop an agent that has used more than you planned:
+
+<CodeGroup>
+```typescript title="TypeScript" run
+const s = await sbx.stats();
+console.log(s.status, s.cost.today, s.cost.total); // running 0.0004 0.0004
+for (const each of await Sandbox.listStats({ labels: { docs: "best-practices" } })) console.log(each.id, each.cost.total);
+```
+
+```python title="Python" run
+s = sbx.stats()
+print(s["status"], s["cost"]["today"], s["cost"]["total"])  # running 0.0004 0.0004
+for each in Sandbox.list_stats(labels={"docs": "best-practices"}):
+    print(each["id"], each["cost"]["total"])
+```
+
+```bash title="CLI" run
+fibre top --once --label docs=best-practices
+fibre activity "$SBX"      # when and why it woke, and what each awake period cost
+```
+</CodeGroup>
+
+See [usage and activity](/sandboxes/monitoring) and [usage and billing](/production/usage).
 
 ## Reconnect after a wake
 
-Programs keep running across a sleep, but the services they talk to do not wait for them. Use your database and
-HTTP clients' reconnect or health-check options, so that the first call after a wake opens a fresh connection when
-the old one has been closed. See [connections to other services](/sandboxes/sleep-and-wake#connections-to-other-services).
+Programs keep running across a sleep, and the services they talk to keep going too. A connection that was open
+before the sleep may have been closed by the other side meanwhile, so let your clients check a connection before
+using it. Most libraries do it with one option:
+
+<CodeGroup>
+```python title="Python" norun reason="needs a database of your own"
+from sqlalchemy import create_engine
+
+engine = create_engine(DATABASE_URL, pool_pre_ping=True)  # a closed connection is replaced before it is used
+```
+
+```typescript title="TypeScript" norun reason="needs a database of your own"
+import pg from "pg";
+
+const pool = new pg.Pool({ connectionString: DATABASE_URL, idleTimeoutMillis: 30_000 }); // idle connections are let go
+pool.on("error", () => {}); // a connection closed while asleep is dropped, and the next query opens a new one
+```
+</CodeGroup>
+
+See [connections to other services](/sandboxes/sleep-and-wake#connections-to-other-services).
 
 ## Fan out within your limits
 
-Many sandboxes can run at the same time, which is what makes evals, test sharding and parallel agents fast. Your
-plan sets how many sandboxes you can keep, awake or asleep. When you start a large batch, delete each sandbox when
-its task is done, start the batch in waves or through a queue, and handle `sandbox_limit` by waiting for earlier
-tasks to finish and trying again. See [parallel work](/use-cases/parallel) and
-[errors, retries and limits](/production/errors-and-limits).
+Many sandboxes can run at the same time, which is what makes evals, test sharding and parallel agents fast. Your plan
+sets how many sandboxes you can keep at once, awake or asleep. Start a batch in waves, and delete each sandbox when
+its task is done:
+
+<CodeGroup>
+```typescript title="TypeScript" run
+const shards = ["a", "b", "c"];
+const results = await Promise.all(
+  shards.map(async (shard) => {
+    const s = await Sandbox.create({ labels: { docs: "best-practices", shard }, lifetime: 600 });
+    try {
+      return (await s.run(`echo shard ${shard} done`)).stdout.trim();
+    } finally {
+      await s.delete();
+    }
+  }),
+);
+console.log(results); // [ 'shard a done', 'shard b done', 'shard c done' ]
+```
+
+```python title="Python" run
+from concurrent.futures import ThreadPoolExecutor
+
+def run_shard(shard: str) -> str:
+    with Sandbox.create(labels={"docs": "best-practices", "shard": shard}, lifetime=600) as s:
+        return s.run(f"echo shard {shard} done").stdout.strip()
+
+with ThreadPoolExecutor(max_workers=3) as pool:
+    print(list(pool.map(run_shard, ["a", "b", "c"])))  # ['shard a done', 'shard b done', 'shard c done']
+```
+</CodeGroup>
+
+If a create answers `429 sandbox_limit`, an earlier task is still holding its place: wait for one to finish and start
+the next. See [parallel work](/use-cases/parallel) and [errors, retries and limits](/production/errors-and-limits).
 
 ## Keep results somewhere that outlives the sandbox
 
-A sandbox is a place to do work, not to store it. Copy out the results you need, push code to its repository, or
-write output to your own storage before the sandbox is deleted. See
-[keep work for longer](/sandboxes/sleep-and-wake#keep-work-for-longer).
+A sandbox is a place to do work. Copy out what you need, push code to its repository, or write output to your own
+storage before the sandbox is deleted:
+
+<CodeGroup>
+```typescript title="TypeScript" run
+await sbx.run("echo 'tests: 42 passed' > /work/report.txt");
+const report = await sbx.files.read("/work/report.txt");
+console.log(report.trim()); // tests: 42 passed
+```
+
+```python title="Python" run
+sbx.run("echo 'tests: 42 passed' > /work/report.txt")
+print(sbx.files.read("/work/report.txt").strip())  # tests: 42 passed
+```
+
+```bash title="CLI" run
+fibre exec "$SBX" -- sh -c "echo 'tests: 42 passed' > /work/report.txt"
+fibre cp "$SBX:/work/report.txt" ./report.txt && cat report.txt && rm report.txt
+```
+</CodeGroup>
+
+## Clean up
+
+<CodeGroup>
+```bash title="CLI" run
+fibre delete "$SBX"
+```
+
+```typescript title="TypeScript" run
+for await (const s of Sandbox.list({ labels: { docs: "best-practices" } })) await s.delete();
+```
+
+```python title="Python" run
+for s in Sandbox.list(labels={"docs": "best-practices"}):
+    s.delete()
+```
+</CodeGroup>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Sleep and wake" icon="moon" href="/sandboxes/sleep-and-wake">
+    What a sleeping sandbox keeps, and what wakes it.
+  </Card>
+  <Card title="Secrets" icon="key" href="/production/secrets">
+    Keys your code uses but never holds.
+  </Card>
+  <Card title="Usage and activity" icon="gauge" href="/sandboxes/monitoring">
+    What runs, and what it costs, live.
+  </Card>
+  <Card title="Errors and limits" icon="triangle-exclamation" href="/production/errors-and-limits">
+    Every error, and how to retry safely.
+  </Card>
+</CardGroup>
