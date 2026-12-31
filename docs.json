@@ -133,6 +133,7 @@
               "use-cases/sandbox-per-user",
               "use-cases/dev-server",
               "use-cases/scheduled-jobs",
+              "use-cases/notebooks",
               "use-cases/ci",
               "use-cases/evals",
               "use-cases/docker"

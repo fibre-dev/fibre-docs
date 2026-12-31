@@ -1,0 +1,197 @@
+---
+title: "A private notebook in the cloud"
+sidebarTitle: "Notebooks"
+icon: "book-open"
+description: "JupyterLab in a private sandbox: open it from any browser with a link only you hold, give it more memory when the data grows, and find your variables still loaded the next morning, because a sleeping sandbox keeps its kernels in memory."
+---
+
+A notebook on your laptop stops when the lid closes. A notebook on a shared server is one more thing to secure and
+pay for all month. **A notebook in a Fibre sandbox** runs on its own machine, opens from any browser with a link only
+you and the people you choose hold, and **sleeps with its kernels in memory**: the variables you loaded yesterday are
+still there when you come back, and the hours in between cost nothing for compute.
+
+| What you get | How |
+|---|---|
+| **Private by default** | A [private](/connect/private-urls) sandbox: its address opens only with your share link, and strangers do not even wake it |
+| **Your session, kept** | Asleep, the kernels keep their memory; the next visit wakes them where they were |
+| **More room on demand** | `fibre update --size large` when the data grows, back to `small` after |
+| **Keys out of the notebook** | Database and API keys as [protected secrets](/production/secrets): usable from the notebook, never readable |
+| **A copy for a colleague** | A [fork](/setup/snapshots#fork-a-running-sandbox-from-your-code) of the whole machine, variables and all |
+
+## See it: JupyterLab behind a private link
+
+<Steps>
+<Step title="A private sandbox for the notebook">
+
+<CodeGroup>
+```bash title="CLI" run
+NB=$(fibre create --port 8888 --private --size small --idle-timeout 10m --lifetime 1h --label docs=notebooks --json | jq -r .id)
+```
+
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+const nb = await Sandbox.create({ exposedPort: 8888, private: true, size: "small", idleTimeout: 600, lifetime: 3600, labels: { docs: "notebooks" } });
+```
+
+```python title="Python" run
+import json
+from urllib.request import Request, urlopen
+from fibre import Sandbox
+
+nb = Sandbox.create(exposed_port=8888, private=True, size="small", idle_timeout=600, lifetime=3600, labels={"docs": "notebooks"})
+```
+</CodeGroup>
+
+</Step>
+<Step title="Install JupyterLab and start it, kept running">
+
+The install goes into a virtual environment and takes about a minute. JupyterLab is started with `keep`, so it
+carries on across sleep and wake. Its own login token is off: the private address is the lock, and only your share
+link opens it.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre exec "$NB" --timeout 10m -- sh -c 'python3 -m venv /work/.venv && /work/.venv/bin/pip install -q jupyterlab pandas'
+fibre exec "$NB" --detach --keep --cwd /work -- /work/.venv/bin/jupyter lab --ip 0.0.0.0 --port 8888 --no-browser \
+  --IdentityProvider.token= --ServerApp.allow_remote_access=True
+fibre wait-port "$NB" 8888 --timeout 2m
+```
+
+```typescript title="TypeScript" run
+await nb.run("python3 -m venv /work/.venv && /work/.venv/bin/pip install -q jupyterlab pandas", { timeout: 600 });
+await nb.spawn(
+  ["/work/.venv/bin/jupyter", "lab", "--ip", "0.0.0.0", "--port", "8888", "--no-browser", "--IdentityProvider.token=", "--ServerApp.allow_remote_access=True"],
+  { cwd: "/work", keep: true },
+);
+await nb.waitForPort(8888, { timeout: 120 });
+```
+
+```python title="Python" run
+nb.run("python3 -m venv /work/.venv && /work/.venv/bin/pip install -q jupyterlab pandas", timeout=600)
+nb.spawn(
+    ["/work/.venv/bin/jupyter", "lab", "--ip", "0.0.0.0", "--port", "8888", "--no-browser", "--IdentityProvider.token=", "--ServerApp.allow_remote_access=True"],
+    cwd="/work",
+    keep=True,
+)
+nb.wait_for_port(8888, timeout=120)
+```
+</CodeGroup>
+
+</Step>
+<Step title="Open it with your link">
+
+<CodeGroup>
+```bash title="CLI" run
+LINK=$(fibre share "$NB" --note "my notebook" --expires 7d)
+echo "$LINK"                                                   # open this in your browser
+curl -s -o /dev/null -w "%{http_code}\n" "$(fibre url "$NB")/api"          # 401: no link, nothing reaches the notebook
+curl -s -H "x-fibre-link: ${LINK##*fibre_link=}" "$(fibre url "$NB")/api"   # {"version": "…"}: JupyterLab answers
+```
+
+```typescript title="TypeScript" run
+const link = await nb.share({ note: "my notebook", expiresIn: 7 * 86400 });
+console.log(link.url); // open this in your browser
+console.log((await fetch(`${nb.url}/api`)).status); // 401: no link
+const api = await fetch(`${nb.url}/api`, { headers: { "x-fibre-link": link.token } }).then((r) => r.json());
+console.log(api.version); // JupyterLab's version: it answers
+```
+
+```python title="Python" run
+link = nb.share(note="my notebook", expires_in=7 * 86400)
+print(link["url"])  # open this in your browser
+api = json.loads(urlopen(Request(f"{nb.url}/api", headers={"x-fibre-link": link["token"]})).read())
+print(api["version"])  # JupyterLab's version: it answers
+```
+</CodeGroup>
+
+**Open the link in your browser and JupyterLab is there**, with its kernels, terminals and files. The link moves into
+a cookie for this address on the first visit, so the notebook works as it does anywhere, live kernels included.
+
+</Step>
+</Steps>
+
+## Come back tomorrow, where you left off
+
+Close the tab and go home. After ten quiet minutes the sandbox sleeps, **with the kernels' memory saved**: the
+dataframe you loaded, the model you trained, the variables you defined. Tomorrow the link wakes it, and the notebook
+is where you left it, without re-running a cell. Asleep, it costs nothing for compute; see
+[sleep and wake](/sandboxes/sleep-and-wake).
+
+To keep it awake through a long computation, leave the cell running: a running kernel counts as work, and the sandbox
+does not sleep under it.
+
+## Give it more room when the data grows
+
+<CodeGroup>
+```bash title="CLI" run
+fibre update "$NB" --size medium       # more CPU and memory, kernels still running
+fibre top "$NB" --once                 # what it uses now, and what it has cost
+```
+
+```typescript title="TypeScript" run
+await nb.update({ size: "medium" });
+const s = await nb.stats();
+console.log(s.memory_mb, s.memory_limit_mb, s.cost.total);
+```
+
+```python title="Python" run
+nb.update(size="medium")
+s = nb.stats()
+print(s["memory_mb"], s["memory_limit_mb"], s["cost"]["total"])
+```
+</CodeGroup>
+
+On the `standard` runtime the new size applies at once and the kernels keep running. Back to `small` when the heavy
+work is done; see [sizes](/sandboxes/sizes).
+
+## Use your keys from the notebook
+
+A notebook that reads a database or calls an API needs a key, and a notebook is exactly where a key gets printed by
+accident. Store it as a [protected secret](/production/secrets) and give it to the sandbox: code in the notebook
+uses it with the service, and the value in the sandbox is a stand-in, so printing it shows nothing useful.
+
+```bash title="CLI" norun reason="uses a key of your own"
+fibre secret set OPENAI_API_KEY
+fibre create --name notebook --port 8888 --private --secret OPENAI_API_KEY
+```
+
+## Share it
+
+- **Show it to a colleague**: `fibre share notebook --note "for Sam" --expires 1d` and send the link; revoke it with
+  `fibre share notebook --revoke <id>` when you are done.
+- **Give them their own copy**: `fibre fork notebook notebook-sam` copies the whole machine, kernels and all, as a
+  private sandbox of their own to work in.
+
+## Clean up
+
+<CodeGroup>
+```bash title="CLI" run
+fibre delete "$NB"
+```
+
+```typescript title="TypeScript" run
+await nb.delete();
+```
+
+```python title="Python" run
+nb.delete()
+```
+</CodeGroup>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Private URLs and share links" icon="lock" href="/connect/private-urls">
+    Who can open a sandbox's address, and how.
+  </Card>
+  <Card title="A code interpreter" icon="wand-magic-sparkles" href="/use-cases/run-code">
+    Your app's model runs Python in a sandbox.
+  </Card>
+  <Card title="Sizes" icon="gauge-high" href="/sandboxes/sizes">
+    How much machine, and changing it while it runs.
+  </Card>
+  <Card title="Sleep and wake" icon="moon" href="/sandboxes/sleep-and-wake">
+    What a sleeping sandbox keeps.
+  </Card>
+</CardGroup>

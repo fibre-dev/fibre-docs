@@ -24,6 +24,7 @@ fibre run --rm -- python3 -c "import platform; print('hello from', platform.syst
 | Many agents or jobs at once | [Many agents in parallel](/use-cases/parallel) | Snapshots, labels, fan-out |
 | A product where each user gets a machine | [A sandbox per user](/use-cases/sandbox-per-user) | Sleep, labels, lifetimes, costs |
 | A live preview of every branch | [Preview environments](/use-cases/dev-server) | Published ports, private URLs, `fibre.toml` |
+| A notebook that keeps its variables overnight | [A private notebook](/use-cases/notebooks) | Private URLs, sleep, sizes |
 | A nightly report, an hourly sync, a morning agent | [Scheduled jobs](/use-cases/scheduled-jobs) | Schedules, protected keys, sleep |
 | A test run in a clean machine from any CI | [Tests and CI](/use-cases/ci) | Files, streamed output, exit codes |
 | Scoring a model or an agent on many tasks | [Evals and RL](/use-cases/evals) | Snapshots, no network, parallel |
@@ -47,6 +48,9 @@ fibre run --rm -- python3 -c "import platform; print('hello from', platform.syst
   </Card>
   <Card title="Preview environments" icon="code-pull-request" href="/use-cases/dev-server">
     A live link for every pull request, updating as code changes, private if you want.
+  </Card>
+  <Card title="A private notebook in the cloud" icon="book-open" href="/use-cases/notebooks">
+    JupyterLab behind a link only you hold, its variables still loaded the next morning.
   </Card>
   <Card title="Scheduled jobs and morning agents" icon="calendar-check" href="/use-cases/scheduled-jobs">
     A job or an agent on a clock, in a sandbox that sleeps between runs.
