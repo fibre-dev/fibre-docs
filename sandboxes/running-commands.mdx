@@ -662,6 +662,55 @@ sbx.wait_for_port(8001)  # returns once it listens; raises FibreTimeoutError aft
 It works with any image and any server: it watches the sandbox's own list of open ports, so the server needs no
 health endpoint and the image needs no extra tools.
 
+### Restart it if it fails
+
+A worker that should come back after a crash runs under a small loop, started with `keep`: when the program exits
+with an error, the loop starts it again after a pause, and a clean exit ends it. The loop itself is the kept
+command, so it also carries on across sleep and wake:
+
+<CodeGroup>
+```bash title="CLI" run
+# the program: fails the first two times, then succeeds (a stand-in for a worker that crashes)
+fibre exec "$SBX" -i -- sh -c 'cat > /work/worker.py' <<'PY'
+import os, sys
+n = int(open("/work/tries").read()) if os.path.exists("/work/tries") else 0
+open("/work/tries", "w").write(str(n + 1))
+sys.exit(0 if n >= 2 else 1)
+PY
+fibre exec "$SBX" --detach --keep -- sh -c 'until python3 /work/worker.py; do echo "crashed, restarting" >&2; sleep 1; done'
+sleep 5; fibre exec "$SBX" -- cat /work/tries   # 3: it failed twice, was started again, and then succeeded
+```
+
+```typescript title="TypeScript" run
+// the program: fails the first two times, then succeeds (a stand-in for a worker that crashes)
+await sbx.files.write("/work/worker.py", `import os, sys
+n = int(open("/work/tries").read()) if os.path.exists("/work/tries") else 0
+open("/work/tries", "w").write(str(n + 1))
+sys.exit(0 if n >= 2 else 1)
+`);
+await sbx.spawn(["sh", "-c", 'until python3 /work/worker.py; do echo "crashed, restarting" >&2; sleep 1; done'], { keep: true });
+await new Promise((r) => setTimeout(r, 5000));
+console.log(await sbx.files.read("/work/tries")); // 3
+```
+
+```python title="Python" run
+import time
+
+# the program: fails the first two times, then succeeds (a stand-in for a worker that crashes)
+sbx.files.write("/work/worker-py.py", """import os, sys
+n = int(open("/work/tries-py").read()) if os.path.exists("/work/tries-py") else 0
+open("/work/tries-py", "w").write(str(n + 1))
+sys.exit(0 if n >= 2 else 1)
+""")
+sbx.spawn(["sh", "-c", 'until python3 /work/worker-py.py; do echo "crashed, restarting" >&2; sleep 1; done'], keep=True)
+time.sleep(5)
+print(sbx.files.read("/work/tries-py"))  # 3
+```
+</CodeGroup>
+
+To restart it whatever its exit code, use `while true; do …; sleep 1; done`. To stop it, kill the kept command: the
+loop and the program go together.
+
 ## Working directory and environment
 
 Two options set the context a command runs in. **`cwd`** is the directory it starts in. **`env`** adds environment

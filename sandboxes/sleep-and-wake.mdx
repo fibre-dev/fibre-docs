@@ -337,10 +337,39 @@ Any call that needs the sandbox wakes it, with no extra step on your side:
 | A files call | Yes |
 | An HTTP request to its `url` | Yes: the first visitor waits a moment, then gets the page |
 | Opening its browser or desktop link | Yes |
-| `GET /v1/sandboxes/{id}` (reading its status) | **No**: you can watch a sleeping sandbox without waking it |
+| An HTTP request to a **private** sandbox's `url` without a share link | **No**: strangers and crawlers are turned away while it sleeps |
+| A scheduled run | Yes, and it sleeps again after |
+| `GET /v1/sandboxes/{id}`, its stats and its activity | **No**: you can watch a sleeping sandbox, and what it costs, without waking it |
 
 The call that wakes a sandbox simply takes a moment longer than usual. If several calls arrive while it is waking,
 they all wait for that same wake, and nothing is started twice.
+
+**See why it woke.** Every wake is recorded with what caused it, and every sleep with how long the sandbox was awake
+and what that cost:
+
+<CodeGroup>
+```bash title="CLI" run
+fibre activity "$SBX" --limit 5
+# 1m ago    slept (idle) after 2m 4s awake, $0.0003
+# 3m ago    woke: a command
+```
+
+```typescript title="TypeScript" run
+for (const a of await sbx.activity({ limit: 5 })) console.log(a.at, a.text);
+```
+
+```python title="Python" run
+for a in sbx.activity(limit=5):
+    print(a["at"], a["text"])
+```
+
+```bash title="curl" run
+curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX/activity?limit=5" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+A sandbox that wakes more often than you expect is often being visited: make it [private](/connect/private-urls), and
+visits without a link no longer wake it. See [usage and activity](/sandboxes/monitoring).
 
 ## Tune it
 
