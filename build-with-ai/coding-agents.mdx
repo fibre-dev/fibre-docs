@@ -132,9 +132,11 @@ fibre prompt my-app --agent opencode "add input validation to the signup form"
 | OpenCode | `opencode` | **Nothing to start**: it comes with free models. Add a provider's key for others (`--model anthropic/…`) |
 | Gemini CLI | `gemini` | `GEMINI_API_KEY` |
 | Amp | `amp` | `AMP_API_KEY` |
+| Grok Build | `grok` | `XAI_API_KEY`, or your Grok sign-in (once: `fibre ssh my-app`, then `grok login --device-code`) |
 
-Claude Code and Codex are already in the sandbox's image. OpenCode, Gemini CLI and Amp are installed in the sandbox
-the first time you ask for them, and stay there for every turn after.
+Claude Code and Codex are already in the sandbox's image. OpenCode, Gemini CLI, Amp and Grok Build are installed in
+the sandbox the first time you ask for them, and stay there for every turn after. Grok Build's turn shows its own
+text as it writes it.
 
 **Change course while it works.** You do not have to wait for a turn to end:
 
