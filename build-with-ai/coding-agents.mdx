@@ -110,6 +110,40 @@ These pages show how, step by step:
 - **[Claude Agent SDK](/build-with-ai/claude-agent-sdk)**: build your own agent and run it in a sandbox.
 - **[Agent frameworks](/build-with-ai/agent-frameworks)**: give an agent in your own app a tool that runs its commands in a sandbox.
 
+### One command for any of them
+
+`fibre prompt` gives a task to the agent you choose, in the sandbox, and shows its steps as it works. Before each
+turn Fibre takes a [checkpoint](/sandboxes/checkpoints), so the whole turn is one `fibre rewind` to undo, and when
+the turn ends you see [what it cost](/sandboxes/monitoring).
+
+```bash title="Terminal" norun reason="runs an agent; OpenCode's free models need no key"
+fibre create --name my-app
+fibre prompt my-app --agent opencode "add input validation to the signup form"
+# installing OpenCode in this sandbox (first use only)…
+# ▸ read  src/signup.ts
+# ▸ edit  src/signup.ts
+# Added validation for the email and password fields.
+```
+
+| Agent | `--agent` | What it needs |
+|---|---|---|
+| Claude Code | `claude` (the default) | Your Claude sign-in or `ANTHROPIC_API_KEY`, as a [protected secret](/production/secrets) |
+| Codex | `codex` | Your ChatGPT sign-in or `CODEX_API_KEY` |
+| OpenCode | `opencode` | **Nothing to start**: it comes with free models. Add a provider's key for others (`--model anthropic/…`) |
+| Gemini CLI | `gemini` | `GEMINI_API_KEY` |
+| Amp | `amp` | `AMP_API_KEY` |
+
+Claude Code and Codex are already in the sandbox's image. OpenCode, Gemini CLI and Amp are installed in the sandbox
+the first time you ask for them, and stay there for every turn after.
+
+**Change course while it works.** You do not have to wait for a turn to end:
+
+```bash title="Terminal" norun reason="needs a turn running in the sandbox"
+fibre prompt my-app --steer "use the existing date helper instead"   # stop the turn, continue with this
+fibre prompt my-app --stop                                           # stop it; fibre rewind my-app undoes it
+fibre prompt my-app --follow                                         # watch a turn started with --detach
+```
+
 When an agent runs inside a sandbox, give it a [key that only works on that sandbox](/get-started/api-keys#a-key-for-one-sandbox).
 That way, even if the agent misbehaves, it cannot reach your other sandboxes.
 

@@ -12,6 +12,12 @@ If you run it in a Fibre sandbox, OpenCode gets a Linux machine of its own for t
 computer. Between tasks the sandbox sleeps with its memory and files, so the next task can continue the same
 session.
 
+<Tip>
+**The quickest way is one command**: `fibre prompt my-app --agent opencode "your task"` installs OpenCode in the
+sandbox the first time, runs the task with OpenCode's own free models, no key needed, and shows its steps. The rest of
+this page does the same by hand, for your own code.
+</Tip>
+
 **Before you start**, set your Fibre API key in `FIBRE_API_KEY` and `FIBRE_API_URL=https://api.fibre.dev`. For the
 steps where OpenCode talks to a model, you also need that model provider's API key. The example uses Anthropic
 (`ANTHROPIC_API_KEY`). For OpenAI it would be `OPENAI_API_KEY`: each provider reads its own variable.
@@ -49,26 +55,26 @@ minute, which is longer than an exec allows, so it runs as a [background command
 
 <CodeGroup>
 ```bash title="CLI" run
-fibre exec "$SBX" --timeout 10m -- 'npm install -g opencode-ai && opencode --version'   # 1.19.6
+fibre exec "$SBX" --timeout 10m -- 'npm install -g @opencode/cli && opencode --version'
 ```
 
 ```typescript title="TypeScript" run
-const install = await sbx.run("npm install -g opencode-ai && opencode --version", { timeout: 600 });
+const install = await sbx.run("npm install -g @opencode/cli && opencode --version", { timeout: 600 });
 if (install.exitCode !== 0) throw new Error(install.stderr);
-console.log(install.stdout.trim().split("\n").pop()); // 1.19.6
+console.log(install.stdout.trim().split("\n").pop());
 ```
 
 ```python title="Python" run
-install = sbx.run("npm install -g opencode-ai && opencode --version", timeout=600)
+install = sbx.run("npm install -g @opencode/cli && opencode --version", timeout=600)
 if install.exit_code != 0:
     raise RuntimeError(install.stderr)
-print(install.stdout.strip().split("\n")[-1])  # 1.19.6
+print(install.stdout.strip().split("\n")[-1])
 ```
 
 ```bash title="curl" run
 CMD=$(curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
   -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
-  -d '{"command": ["sh", "-c", "npm install -g opencode-ai && opencode --version"]}' | jq -r .command_id)
+  -d '{"command": ["sh", "-c", "npm install -g @opencode/cli && opencode --version"]}' | jq -r .command_id)
 curl -sSN "$FIBRE_API_URL/v1/sandboxes/$SBX/commands/$CMD/logs?follow=1" -H "Authorization: Bearer $FIBRE_API_KEY"
 ```
 </CodeGroup>
