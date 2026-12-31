@@ -198,6 +198,7 @@ To let a coding agent use sandboxes through tools instead of commands, add Fibre
 | `fibre secret check <sandbox>` | [Is it me or Fibre?](/production/secrets#check-that-a-sandboxs-keys-work) From inside the sandbox: each key is in place, reaches its service, and is trusted by the sandbox's tools; `--json`, exits 1 with what to change |
 | `fibre key create`, `list`, `revoke` | API keys |
 | `fibre usage` | Your spending and your plan's limits |
+| `fibre init`, `fibre create` in a repo | [fibre.toml](/setup/fibre-toml): the repository's sandbox in a file; `fibre create` there copies the files in, runs the setup once and keeps the start command running (`--no-config` ignores it) |
 | `fibre top`, `fibre activity <sandbox>` | [Usage and activity](/sandboxes/monitoring): what each sandbox is doing and costing now, refreshed in place, and when and why one woke, slept and changed |
 | `fibre mcp add <agent>`, `mcp config` | Give a coding agent Fibre's tools: see [MCP server and skill](/build-with-ai/mcp-server) |
 | `fibre skill install` | Install the Fibre skill for your coding agents |

@@ -1,0 +1,206 @@
+---
+title: "Your environment in the repo: fibre.toml"
+sidebarTitle: "fibre.toml"
+icon: "file-code"
+description: "Describe a repository's sandbox once, in a file next to the code. Then fibre create gives you, a teammate or an agent the same environment every time: the settings, the code, the setup done and the dev server running."
+---
+
+The same project needs the same sandbox every time: its size, its ports, its keys, the code copied in, the
+dependencies installed, the dev server started. **Write that down once, in `fibre.toml` at the top of the
+repository**, and `fibre create` does all of it in one command, for you, for every teammate, and for every agent.
+
+| What you get | How |
+|---|---|
+| **One command for the whole environment** | `fibre create` in the repo reads `fibre.toml`: settings, files, setup, start |
+| **The repo's own files** | What git tracks plus new files it does not ignore, and the history in `.git`. `node_modules` and build output stay behind |
+| **Setup done once** | `[setup] run` runs after the files are in: `npm ci`, `pip install`, a database migration |
+| **The app already running** | `[start] run` is kept running, across sleep and wake, at the sandbox's address |
+| **Already have a dev container?** | No `fibre.toml`? Fibre reads `.devcontainer/devcontainer.json` instead |
+| **A file to start from** | `fibre init` writes one from your `package.json`, Python files or `devcontainer.json` |
+
+## See it: a repository with its own sandbox
+
+This example makes a tiny project, describes its sandbox, and starts it with one command. Run it yourself.
+
+<Steps>
+<Step title="A project">
+
+<CodeGroup>
+```bash title="CLI" run
+mkdir -p hello-app && cd hello-app
+cat > server.py <<'PY'
+import http.server
+class H(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200); self.end_headers()
+        self.wfile.write(open("built.txt").read().encode())
+http.server.HTTPServer(("0.0.0.0", 8080), H).serve_forever()
+PY
+git init -q .
+```
+</CodeGroup>
+
+</Step>
+<Step title="Describe its sandbox">
+
+`fibre init` writes a `fibre.toml` with every setting there is, filled in from what it finds in the folder. Change
+what you need. For this project:
+
+<CodeGroup>
+```bash title="CLI" run
+fibre init
+cat > fibre.toml <<'TOML'
+name = "hello-app"
+size = "small"
+port = 8080
+idle_timeout = "10m"
+lifetime = "1h"
+labels = { docs = "fibre-toml" }
+
+[env]
+GREETING = "Hello from a sandbox built by fibre.toml"
+
+[setup]
+run = "echo \"$GREETING\" > built.txt"
+
+[start]
+run = "python3 server.py"
+TOML
+```
+</CodeGroup>
+
+</Step>
+<Step title="One command">
+
+<CodeGroup>
+```bash title="CLI" run
+SBX=$(fibre create --json | jq -r .id)
+# using fibre.toml
+# hello-app  sbx-…
+# copied 2 files (0.0 MB packed) → /work/hello-app
+# setup: echo "$GREETING" > built.txt
+# setup done in 0 s
+# start: python3 server.py (kept running, across sleep and wake)
+sleep 2
+curl -sSf "$(fibre url "$SBX")"
+```
+</CodeGroup>
+
+<Accordion title="Output">
+```text title="output"
+Hello from a sandbox built by fibre.toml
+```
+</Accordion>
+
+**The app is running at its own address**, with the setup done and the code in `/work/hello-app`. Send the address
+to someone, or open a shell in it with `fibre shell hello-app`.
+
+</Step>
+</Steps>
+
+Run `fibre create` in the same folder again and you get a second, identical sandbox, named `hello-app-2`: one for
+each teammate, branch or agent.
+
+## Every setting
+
+Every setting is optional. A flag given to `fibre create` wins over the file, so `fibre create --size large` gives
+this one sandbox more room without touching the file.
+
+```toml title="fibre.toml"
+name = "my-app"              # its name; taken already, it becomes my-app-2, my-app-3…
+size = "medium"              # xsmall, small, medium, large, xlarge
+runtime = "vm"               # or standard; left out, Fibre picks
+image = "node:22"            # left out: Fibre's default image, with Node, Python and the agents
+needs = ["docker"]           # docker, fuse, cgroups, loop, iptables, browser, desktop
+port = 5173                  # the port its address serves
+ports = [8000]               # more ports, each with its own address
+private = true               # its addresses open only with a share link
+idle_timeout = "10m"         # quiet time before it sleeps
+lifetime = "7d"              # left out: kept until you delete it
+secrets = ["ANTHROPIC_API_KEY", "GITHUB_TOKEN"]   # stored secrets: the sandbox holds stand-ins
+labels = { team = "search" }
+
+[env]                        # environment variables for every command
+NODE_ENV = "development"
+
+[files]
+copy = true                  # this folder into the sandbox (the default)
+to = "/work/my-app"          # where; left out: /work/<the folder's name>
+
+[setup]                      # once, after the files are in
+run = "npm ci"
+
+[start]                      # kept running, across sleep and wake
+run = "npm run dev -- --host 0.0.0.0"
+```
+
+**A typo is caught, not ignored.** A setting Fibre does not know, or a value it cannot take, stops `fibre create`
+with the setting's name, so the sandbox you get is always the one the file describes.
+
+### Which files go in
+
+In a git repository, Fibre copies what git tracks plus new files that `.gitignore` does not exclude, and the `.git`
+folder with the history, so an agent can see and make commits. Outside git, it copies the folder without
+`node_modules`, `.venv` and `__pycache__`. Dependencies are installed fresh by `[setup]`, for the sandbox's own system.
+
+### Keys stay protected
+
+`secrets` names [stored secrets](/production/secrets), never values, so the file is safe to commit. Each one reaches
+the sandbox as a stand-in, and the real key is added only on requests to the service it belongs to.
+
+## Already have a dev container?
+
+When a repository has no `fibre.toml` but has `.devcontainer/devcontainer.json` (or `.devcontainer.json`),
+`fibre create` reads that instead:
+
+| `devcontainer.json` | Becomes |
+|---|---|
+| `image` | `image` |
+| `forwardPorts` | `port` (the first) and `ports` (the rest) |
+| `containerEnv` | `env` |
+| `onCreateCommand`, `updateContentCommand`, `postCreateCommand` | `setup`, in that order |
+| `postStartCommand` | `start` |
+| `workspaceFolder` | `files.to` |
+
+`features`, a Dockerfile `build` and values that read your computer's variables (`${localEnv:…}`) are not used:
+`fibre create` names each one it leaves out, so you can move it into `setup`. To make the change for good,
+`fibre init` writes a `fibre.toml` from the `devcontainer.json`, and that file is read from then on.
+
+## Ideas to build on
+
+- **Onboarding in one command.** A new teammate clones the repo and runs `fibre create`: the app is running before
+  they have finished reading the README.
+- **The same environment for every agent.** Give each agent its own sandbox from the same file, then
+  [`fibre prompt`](/build-with-ai/coding-agents#one-command-for-any-of-them) each one a task.
+- **A preview per branch.** In CI, check out the branch and run `fibre create`: one sandbox per branch, with
+  `private = true` and a [share link](/connect/private-urls) for reviewers.
+
+## Ignore the file this time
+
+`fibre create --no-config` starts a plain sandbox even in a folder with a `fibre.toml`.
+
+## Clean up
+
+<CodeGroup>
+```bash title="CLI" run
+fibre delete "$SBX"
+cd .. && rm -rf hello-app
+```
+</CodeGroup>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Preview environments" icon="code-pull-request" href="/use-cases/dev-server">
+    A dev server per pull request, with its own address.
+  </Card>
+  <Card title="Secrets" icon="key" href="/production/secrets">
+    Keys your sandbox uses but never holds.
+  </Card>
+  <Card title="Snapshots" icon="camera" href="/setup/snapshots">
+    Start many sandboxes from one that is already set up.
+  </Card>
+  <Card title="Coding agents" icon="robot" href="/build-with-ai/coding-agents">
+    Run an agent in the environment the file describes.
+  </Card>
+</CardGroup>

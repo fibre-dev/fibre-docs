@@ -105,6 +105,7 @@
           {
             "group": "Set up",
             "pages": [
+              "setup/fibre-toml",
               "setup/snapshots",
               "setup/images",
               "setup/registries"
