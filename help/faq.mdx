@@ -1,17 +1,27 @@
 ---
 title: "FAQ"
 icon: "circle-question"
-description: "Short answers to the questions developers ask most about Fibre: what a sandbox is, sleep and cost, limits, security, agents, and how Fibre fits next to your own infrastructure."
+description: "Short answers, each with the command, to the questions developers ask most about Fibre: sandboxes, sleep and cost, private addresses, keys, agents, undo, limits and how Fibre fits next to your own infrastructure."
 ---
+
+Short answers to what developers ask most, each with the command that does it. Every answer links to the page that
+shows it in full, in TypeScript, Python, the CLI and the API.
+
+## Sandboxes
 
 <AccordionGroup>
 <Accordion title="What is a sandbox?">
-An isolated Linux machine you start with one API call. It has its own processes, files, network and HTTPS address.
-Your code, your agent or your users run anything in it without touching your systems or each other.
+An isolated Linux machine you start with one call. It has its own processes, files, network and HTTPS address. Your
+code, your agent or your users run anything in it without touching your systems or each other.
+
+```bash title="CLI" norun reason="a short illustration"
+fibre create --name my-app        # running when the command returns
+fibre exec my-app -- uname -a
+```
 </Accordion>
 
 <Accordion title="How fast does a sandbox start?">
-The create call answers when the sandbox is running, with no pending state to poll. A copy of a
+The create call answers when the sandbox is running, with nothing to poll. A copy of a
 [snapshot](/setup/snapshots) starts with its programs already running, so there is no setup time either.
 </Accordion>
 
@@ -22,17 +32,53 @@ GB-month. See [pricing](/get-started/pricing).
 
 <Accordion title="What survives a sleep?">
 Memory, files and programs: the same process, with its variables, answers after a wake. On `standard`, start
-long-lived programs with `keep: true`; on `vm`, every process is kept. See [sleep and wake](/sandboxes/sleep-and-wake).
+long-lived programs with `keep`; on `vm`, every process is kept.
+
+```bash title="CLI" norun reason="a short illustration"
+fibre exec my-app --detach --keep -- python3 server.py   # still running after every sleep
+```
+
+See [sleep and wake](/sandboxes/sleep-and-wake).
 </Accordion>
 
 <Accordion title="How long can a sandbox live?">
-As long as you want: a sandbox is kept until you delete it, asleep while nothing happens in it. If you give it a
-lifetime, it is deleted when that ends; you can change or remove the lifetime at any time.
+As long as you want: a sandbox is kept until you delete it, asleep while nothing happens in it. Give it a lifetime
+and it deletes itself when that ends; change or remove the lifetime any time:
+
+```bash title="CLI" norun reason="a short illustration"
+fibre update my-app --lifetime 7d      # or --no-lifetime
+```
+</Accordion>
+
+<Accordion title="Can I undo what an agent (or I) did in a sandbox?">
+Yes, the whole machine: files, installed packages, memory and running programs. `fibre prompt` takes a
+[checkpoint](/sandboxes/checkpoints) before every agent turn, and you can take your own:
+
+```bash title="CLI" norun reason="a short illustration"
+fibre checkpoint my-app before-migration
+fibre rewind my-app before-migration -y      # back, in place; the present is saved first
+```
+</Accordion>
+
+<Accordion title="Can I describe a repository's sandbox in the repository?">
+Yes: a [`fibre.toml`](/setup/fibre-toml) with its size, ports, keys, setup and start command. `fibre create` in the
+repository reads it, copies the files in, runs the setup once and keeps the dev server running. It also reads an
+existing `.devcontainer/devcontainer.json`.
+
+```bash title="CLI" norun reason="in a repository of your own"
+fibre init && fibre create
+```
 </Accordion>
 
 <Accordion title="Can I run Docker inside a sandbox?">
-Yes, on the `vm` runtime: create it with `needs: ["docker"]`. Docker Compose works too. See
-[Docker and Compose](/use-cases/docker).
+Yes: ask for it, and Fibre picks a runtime that can run it. Docker Compose works too.
+
+```bash title="CLI" norun reason="starts a VM with Docker"
+fibre create --name stack --needs docker --size medium
+fibre ssh stack -- docker run --rm hello-world
+```
+
+See [Docker and Compose](/use-cases/docker).
 </Accordion>
 
 <Accordion title="Standard or VM: which should I use?">
@@ -40,39 +86,129 @@ Leave it out and Fibre picks from what you ask for. `standard` suits code, tools
 sandbox its own kernel for Docker, systemd and kernel features. Same price. See [runtimes](/sandboxes/runtimes).
 </Accordion>
 
-<Accordion title="Is it safe to run code a model wrote?">
-That is what sandboxes are for. Each one is isolated from your systems and from other sandboxes. For untrusted code,
-also restrict its [network](/production/network) and keep long-lived secrets out of it. See
-[security and isolation](/production/security).
-</Accordion>
-
-<Accordion title="Can my agent use Fibre directly?">
-Yes. Give it a [key bound to its own sandbox](/get-started/api-keys#a-key-for-one-sandbox) so it can manage that
-sandbox and nothing else, or point your coding agent at these docs through their [MCP server](/build-with-ai/coding-agents).
-</Accordion>
-
-<Accordion title="Which agents can run inside a sandbox?">
-Any that runs on Linux: Claude Code, Codex, OpenCode and agents you build with an SDK are shown step by step under
-[Build with AI](/build-with-ai/coding-agents).
-</Accordion>
-
-<Accordion title="Can a sandbox serve a website?">
-Yes. Set `exposed_port`, and whatever listens there is live at the sandbox's HTTPS `url`. A visitor wakes a
-sleeping sandbox. See [public URLs](/connect/public-urls).
-</Accordion>
-
-<Accordion title="How many sandboxes can I run?">
-By plan, you can keep from 100 to 2,000 sandboxes, awake or asleep. When you reach your plan's number, creating
-another is refused until you delete some or move to a larger plan. See [limits](/production/errors-and-limits#limits).
-</Accordion>
-
 <Accordion title="Which languages are installed?">
 Python 3.11 and Node.js 22, with git, curl and a Chromium browser, on the default image. Install anything else, or
 start from any public image. See [sizes and installed tools](/sandboxes/sizes).
 </Accordion>
+</AccordionGroup>
 
+## Addresses and previews
+
+<AccordionGroup>
+<Accordion title="Can a sandbox serve a website?">
+Yes. Whatever listens on its exposed port is live at the sandbox's HTTPS address, and any other port can have its
+own. A visitor wakes a sleeping sandbox.
+
+```bash title="CLI" norun reason="a short illustration"
+fibre url my-app            # its address
+fibre url my-app 5173       # port 5173 at its own address
+```
+
+See [public URLs](/connect/public-urls).
+</Accordion>
+
+<Accordion title="Can I keep a preview private?">
+Yes, with one flag. A private sandbox's addresses open only with a link you hand out; your app needs no sign-in
+code, and a visit without a link does not wake the sandbox.
+
+```bash title="CLI" norun reason="a short illustration"
+fibre update my-app --private
+fibre share my-app --note "for Sam" --expires 7d
+```
+
+See [private URLs and share links](/connect/private-urls).
+</Accordion>
+</AccordionGroup>
+
+## Keys and security
+
+<AccordionGroup>
+<Accordion title="Is it safe to run code a model wrote?">
+That is what sandboxes are for. Each one is isolated from your systems and from other sandboxes. For untrusted
+code, also give it only the [network](/production/network) it needs, and keys only as protected secrets. See
+[security and isolation](/production/security).
+</Accordion>
+
+<Accordion title="Can code in a sandbox read my API keys?">
+Not when you store them as [protected secrets](/production/secrets) (the default). The sandbox holds a stand-in,
+and Fibre adds the real key only on requests to the service it belongs to. You can also limit what each key may do,
+cap how often it is used, and read every request made with it:
+
+```bash title="CLI" norun reason="uses keys of your own"
+fibre secret set GITHUB_TOKEN --read-only
+fibre exec my-app --secret GITHUB_TOKEN -- git clone https://github.com/acme/app
+fibre secret log my-app
+```
+</Accordion>
+
+<Accordion title="Can my agent use Fibre directly?">
+Yes. Give it a [key bound to its own sandbox](/get-started/api-keys#a-key-for-one-sandbox) so it can manage that
+sandbox and nothing else, connect it to [Fibre's MCP server](/build-with-ai/mcp-server), or point it at these docs.
+</Accordion>
+</AccordionGroup>
+
+## Agents
+
+<AccordionGroup>
+<Accordion title="Which agents can run inside a sandbox?">
+Any that runs on Linux. `fibre prompt` runs Claude Code, Codex, OpenCode, Gemini CLI and Amp for you, shows their
+steps, and takes a checkpoint before each turn:
+
+```bash title="CLI" norun reason="runs an agent"
+fibre prompt my-app --agent opencode "add input validation"    # OpenCode needs no key to start
+```
+
+See [coding agents](/build-with-ai/coding-agents).
+</Accordion>
+
+<Accordion title="Can I try several approaches at once?">
+Yes. `--tries` gives the same task to copies of the sandbox at once, each with its own address; keep the one you
+like and the sandbox becomes it, in place:
+
+```bash title="CLI" norun reason="runs an agent"
+fibre prompt my-app --tries 3 "make the checkout page load faster"
+fibre keep my-app 2
+```
+
+See [parallel tries](/build-with-ai/parallel-tries).
+</Accordion>
+
+<Accordion title="Can I change an agent's course while it works?">
+Yes: `fibre prompt my-app --steer "use the existing date helper instead"` stops the turn and continues the
+conversation with your message; `--stop` ends it; `--follow` watches one running in the background.
+</Accordion>
+</AccordionGroup>
+
+## Cost and limits
+
+<AccordionGroup>
+<Accordion title="How do I see what each sandbox costs?">
+Live, per sandbox, without waking any:
+
+```bash title="CLI" norun reason="a short illustration"
+fibre top                 # CPU, memory, disk and cost, refreshed
+fibre activity my-app     # when and why it woke, and what each awake period cost
+```
+
+`fibre prompt` also ends each agent turn with what it cost. See [usage and activity](/sandboxes/monitoring).
+</Accordion>
+
+<Accordion title="How many sandboxes can I run?">
+By plan, you can keep from 100 to 2,000 sandboxes, awake or asleep. At your plan's number, delete the ones you no
+longer need or move to a larger plan. See [limits](/production/errors-and-limits#limits).
+</Accordion>
+</AccordionGroup>
+
+## Tools
+
+<AccordionGroup>
 <Accordion title="Is there a Python SDK?">
 Yes: `pip install fibre-sdk`, for Python 3.11 and later, with a regular and an `asyncio` API. Every page of these
 docs shows it in a Python tab. See the [Python SDK](/sdks/python).
+</Accordion>
+
+<Accordion title="How do I tell the Fibre team something?">
+From where you are: `fibre feedback "what happened"`, the `send_feedback` tool of the MCP server, or
+`POST /v1/feedback`. A person reads every message.
 </Accordion>
 </AccordionGroup>
