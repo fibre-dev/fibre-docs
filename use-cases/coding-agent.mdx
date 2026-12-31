@@ -130,8 +130,9 @@ print(install.stdout.strip())  # 2.1.… (Claude Code)
 </Step>
 <Step title="Give it the task">
 
-Now give the agent its task. The model's API key goes in this command's `env` only, so other commands in the
-sandbox never see it. `--allowedTools` lists what the agent may do without asking for permission. Since nobody is
+Now give the agent its task. The model's API key is a [protected secret](/production/secrets) you stored once
+(`fibre secret set ANTHROPIC_API_KEY`), named on this command only: the agent works with a stand-in, and Fibre adds the
+real key only on its requests to Anthropic's API, so nothing in the sandbox can read or leak it. `--allowedTools` lists what the agent may do without asking for permission. Since nobody is
 there to answer its questions, anything not on that list is simply refused. Here it may read and edit files, and
 run the tests.
 
@@ -141,7 +142,7 @@ The output is streamed, so you can watch the agent work as it happens:
 ```bash title="CLI" norun reason="needs your Anthropic API key"
 # the agent's output streams here as it thinks and acts
 fibre exec "$SBX" --cwd /work/repo \
-  --env ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" \
+  --secret ANTHROPIC_API_KEY \
   --env TASK="test_empty fails: average([]) should return 0. Fix stats.py and run the tests until they pass." \
   -- '~/.local/bin/claude -p "$TASK" --allowedTools "Read,Edit,Bash(python3 -m unittest*)" --output-format stream-json --verbose'
 ```
@@ -150,8 +151,8 @@ fibre exec "$SBX" --cwd /work/repo \
 const agent = await sbx.spawn(
   ["sh", "-c", 'cd /work/repo && ~/.local/bin/claude -p "$TASK" --allowedTools "Read,Edit,Bash(python3 -m unittest*)" --output-format stream-json --verbose'],
   {
+    secrets: ["ANTHROPIC_API_KEY"],
     env: {
-      ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!,
       TASK: "test_empty fails: average([]) should return 0. Fix stats.py and run the tests until they pass.",
     },
   },
@@ -167,8 +168,8 @@ import sys
 
 agent = sbx.spawn(
     ["sh", "-c", 'cd /work/repo && ~/.local/bin/claude -p "$TASK" --allowedTools "Read,Edit,Bash(python3 -m unittest*)" --output-format stream-json --verbose'],
+    secrets=["ANTHROPIC_API_KEY"],
     env={
-        "ANTHROPIC_API_KEY": os.environ["ANTHROPIC_API_KEY"],
         "TASK": "test_empty fails: average([]) should return 0. Fix stats.py and run the tests until they pass.",
     },
 )
@@ -227,21 +228,21 @@ up the same conversation:
 
 <CodeGroup>
 ```bash title="CLI" norun reason="needs your Anthropic API key"
-fibre exec "$SBX" --cwd /work/repo --env ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" --env TASK="Also add a docstring to average." \
+fibre exec "$SBX" --cwd /work/repo --secret ANTHROPIC_API_KEY --env TASK="Also add a docstring to average." \
   -- '~/.local/bin/claude -p "$TASK" --continue --allowedTools "Read,Edit"'
 ```
 
 ```typescript title="TypeScript" norun reason="needs your Anthropic API key"
 await sbx.run(
   ["sh", "-c", 'cd /work/repo && ~/.local/bin/claude -p "$TASK" --continue --allowedTools "Read,Edit"'],
-  { env: { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!, TASK: "Also add a docstring to average." } },
+  { secrets: ["ANTHROPIC_API_KEY"], env: { TASK: "Also add a docstring to average." } },
 );
 ```
 
 ```python title="Python" norun reason="needs your Anthropic API key"
 sbx.run(
     ["sh", "-c", 'cd /work/repo && ~/.local/bin/claude -p "$TASK" --continue --allowedTools "Read,Edit"'],
-    env={"ANTHROPIC_API_KEY": os.environ["ANTHROPIC_API_KEY"], "TASK": "Also add a docstring to average."},
+    secrets=["ANTHROPIC_API_KEY"], env={"TASK": "Also add a docstring to average."},
 )
 ```
 </CodeGroup>

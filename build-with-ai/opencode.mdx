@@ -18,9 +18,17 @@ sandbox the first time, runs the task with OpenCode's own free models, no key ne
 this page does the same by hand, for your own code.
 </Tip>
 
-**Before you start**, set your Fibre API key in `FIBRE_API_KEY` and `FIBRE_API_URL=https://api.fibre.dev`. For the
-steps where OpenCode talks to a model, you also need that model provider's API key. The example uses Anthropic
-(`ANTHROPIC_API_KEY`). For OpenAI it would be `OPENAI_API_KEY`: each provider reads its own variable.
+**Before you start**, set your Fibre API key in `FIBRE_API_KEY` and `FIBRE_API_URL=https://api.fibre.dev`. OpenCode
+runs with its own free models and no key at all. To use a provider's models, store that provider's key once as a
+[protected secret](/production/secrets); the example uses Anthropic (`ANTHROPIC_API_KEY`), and OpenAI's would be
+`OPENAI_API_KEY`:
+
+```bash title="Terminal" norun reason="asks for your own key"
+fibre secret set ANTHROPIC_API_KEY
+```
+
+**Your key never enters the sandbox.** OpenCode works with a stand-in, and Fibre adds the real key only on its
+requests to Anthropic's API. Every command below names the secret, and the sandbox gets the stand-in.
 
 ## Start a sandbox
 
@@ -128,7 +136,7 @@ it. The key is given to this one command only; there is more about it [below](#t
 <CodeGroup>
 ```bash title="CLI" norun reason="needs your Anthropic API key"
 fibre exec "$SBX" --cwd /work/repo --timeout 30m \
-  --env ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" --env TASK="Rewrite the README as a short project description with a usage section." \
+  --secret ANTHROPIC_API_KEY --env TASK="Rewrite the README as a short project description with a usage section." \
   -- 'opencode run --auto -m anthropic/claude-sonnet-5-5 "$TASK"'
 ```
 
@@ -136,7 +144,7 @@ fibre exec "$SBX" --cwd /work/repo --timeout 30m \
 const task = await sbx.run(
   ["sh", "-c", 'cd /work/repo && opencode run --auto -m anthropic/claude-sonnet-5-5 "$TASK"'],
   {
-    env: { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!, TASK: "Rewrite the README as a short project description with a usage section." },
+    secrets: ["ANTHROPIC_API_KEY"], env: { TASK: "Rewrite the README as a short project description with a usage section." },
     timeout: 1800,
   },
 );
@@ -148,16 +156,16 @@ import os
 
 task = sbx.run(
     ["sh", "-c", 'cd /work/repo && opencode run --auto -m anthropic/claude-sonnet-5-5 "$TASK"'],
-    env={"ANTHROPIC_API_KEY": os.environ["ANTHROPIC_API_KEY"], "TASK": "Rewrite the README as a short project description with a usage section."},
+    secrets=["ANTHROPIC_API_KEY"], env={"TASK": "Rewrite the README as a short project description with a usage section."},
     timeout=1800,
 )
 print(task.stdout)
 ```
 
 ```bash title="curl" norun reason="needs your Anthropic API key"
-jq -n --arg key "$ANTHROPIC_API_KEY" '{
+jq -n '{
   command: ["sh", "-c", "cd /work/repo && opencode run --auto -m anthropic/claude-sonnet-5-5 \"$TASK\""],
-  env: {ANTHROPIC_API_KEY: $key, TASK: "Rewrite the README as a short project description with a usage section."}
+  secrets: ["ANTHROPIC_API_KEY"], env: {TASK: "Rewrite the README as a short project description with a usage section."}
 }' | curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
   -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" -d @-
 ```
@@ -206,7 +214,7 @@ one.
 
 <CodeGroup>
 ```bash title="CLI" norun reason="needs your Anthropic API key"
-fibre exec "$SBX" --cwd /work/repo --timeout 30m --env ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" --env TASK="Now add a contributing section." \
+fibre exec "$SBX" --cwd /work/repo --timeout 30m --secret ANTHROPIC_API_KEY --env TASK="Now add a contributing section." \
   -- 'opencode run --continue --auto -m anthropic/claude-sonnet-5-5 "$TASK"'
 ```
 
@@ -214,7 +222,7 @@ fibre exec "$SBX" --cwd /work/repo --timeout 30m --env ANTHROPIC_API_KEY="$ANTHR
 const again = await Sandbox.get(sbx.id);
 const next = await again.run(
   ["sh", "-c", 'cd /work/repo && opencode run --continue --auto -m anthropic/claude-sonnet-5-5 "$TASK"'],
-  { env: { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!, TASK: "Now add a contributing section." }, timeout: 1800 },
+  { secrets: ["ANTHROPIC_API_KEY"], env: { TASK: "Now add a contributing section." }, timeout: 1800 },
 );
 ```
 
@@ -222,15 +230,15 @@ const next = await again.run(
 again = Sandbox.get(sbx.id)
 nxt = again.run(
     ["sh", "-c", 'cd /work/repo && opencode run --continue --auto -m anthropic/claude-sonnet-5-5 "$TASK"'],
-    env={"ANTHROPIC_API_KEY": os.environ["ANTHROPIC_API_KEY"], "TASK": "Now add a contributing section."},
+    secrets=["ANTHROPIC_API_KEY"], env={"TASK": "Now add a contributing section."},
     timeout=1800,
 )
 ```
 
 ```bash title="curl" norun reason="needs your Anthropic API key"
-jq -n --arg key "$ANTHROPIC_API_KEY" '{
+jq -n '{
   command: ["sh", "-c", "cd /work/repo && opencode run --continue --auto -m anthropic/claude-sonnet-5-5 \"$TASK\""],
-  env: {ANTHROPIC_API_KEY: $key, TASK: "Now add a contributing section."}
+  secrets: ["ANTHROPIC_API_KEY"], env: {TASK: "Now add a contributing section."}
 }' | curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
   -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" -d @-
 ```

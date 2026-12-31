@@ -210,10 +210,11 @@ It is worth being clear about what the model can and cannot reach through this t
 
 - **It can only reach the sandbox.** Your Fibre API key stays in your app, inside `runCommand`. The model sends a
   command and gets its output back, but never sees the key.
-- **The sandbox has none of your app's secrets or files**, unless you put them there. Anything you do put there,
-  the model can read with its next command.
-- **The sandbox can reach the internet**, so the agent can install packages and fetch pages. To limit that, see
-  [network access](/production/network).
+- **The sandbox has none of your app's secrets or files**, unless you put them there. When the model's code needs a
+  key, such as a GitHub token to clone a repository, give it as a [protected secret](/production/secrets): its
+  commands can use the key for that service, within the rules you set, but never read it.
+- **The sandbox reaches what you allow.** By default it can install packages and fetch pages; give it an allow list,
+  or no network at all, with [network access](/production/network).
 
 ## Between turns
 

@@ -14,7 +14,14 @@ down and rebuilding them from saved sessions to save money. A Fibre sandbox does
 is idle, the sandbox sleeps with its memory and files, and the next task wakes it exactly where it was.
 
 **Before you start**, set your Fibre API key in `FIBRE_API_KEY` and `FIBRE_API_URL=https://api.fibre.dev`. For the
-steps where the agent talks to Claude, you also need an Anthropic API key in `ANTHROPIC_API_KEY`.
+steps where the agent talks to Claude, store your Anthropic API key once as a [protected secret](/production/secrets):
+
+```bash title="Terminal" norun reason="asks for your own key"
+fibre secret set ANTHROPIC_API_KEY
+```
+
+**Your key never enters the sandbox.** The agent works with a stand-in, and Fibre adds the real key only on its
+requests to Anthropic's API. Every command below names the secret, and the sandbox gets the stand-in.
 
 ## Start a sandbox
 
@@ -209,14 +216,14 @@ about the key [below](#the-api-key).
 <CodeGroup>
 ```bash title="CLI" norun reason="needs your Anthropic API key"
 fibre exec "$SBX" --cwd /work/repo --timeout 30m \
-  --env ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" --env TASK="Rewrite the README as a short project description with a usage section." \
+  --secret ANTHROPIC_API_KEY --env TASK="Rewrite the README as a short project description with a usage section." \
   -- node /work/agent/agent.mjs
 ```
 
 ```typescript title="TypeScript" norun reason="needs your Anthropic API key"
 const task = await sbx.run(["node", "/work/agent/agent.mjs"], {
   cwd: "/work/repo",
-  env: { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!, TASK: "Rewrite the README as a short project description with a usage section." },
+  secrets: ["ANTHROPIC_API_KEY"], env: { TASK: "Rewrite the README as a short project description with a usage section." },
   timeout: 1800,
 });
 console.log(task.stdout);
@@ -228,16 +235,16 @@ import os
 task = sbx.run(
     ["/work/agent/bin/python", "/work/agent/agent.py"],
     cwd="/work/repo",
-    env={"ANTHROPIC_API_KEY": os.environ["ANTHROPIC_API_KEY"], "TASK": "Rewrite the README as a short project description with a usage section."},
+    secrets=["ANTHROPIC_API_KEY"], env={"TASK": "Rewrite the README as a short project description with a usage section."},
     timeout=1800,
 )
 print(task.stdout)
 ```
 
 ```bash title="curl" norun reason="needs your Anthropic API key"
-jq -n --arg key "$ANTHROPIC_API_KEY" '{
+jq -n '{
   command: ["node", "/work/agent/agent.mjs"], cwd: "/work/repo",
-  env: {ANTHROPIC_API_KEY: $key, TASK: "Rewrite the README as a short project description with a usage section."}
+  secrets: ["ANTHROPIC_API_KEY"], env: {TASK: "Rewrite the README as a short project description with a usage section."}
 }' | curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
   -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" -d @-
 ```
@@ -252,7 +259,7 @@ conversation. You do not need a session store of your own, and nothing has to be
 <CodeGroup>
 ```bash title="CLI" norun reason="needs your Anthropic API key"
 fibre exec "$SBX" --cwd /work/repo --timeout 30m \
-  --env ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" --env TASK="Now add a contributing section." \
+  --secret ANTHROPIC_API_KEY --env TASK="Now add a contributing section." \
   -- node /work/agent/agent.mjs --continue
 ```
 
@@ -260,7 +267,7 @@ fibre exec "$SBX" --cwd /work/repo --timeout 30m \
 const again = await Sandbox.get(sbx.id);
 const next = await again.run(["node", "/work/agent/agent.mjs", "--continue"], {
   cwd: "/work/repo",
-  env: { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!, TASK: "Now add a contributing section." },
+  secrets: ["ANTHROPIC_API_KEY"], env: { TASK: "Now add a contributing section." },
   timeout: 1800,
 });
 ```
@@ -270,15 +277,15 @@ again = Sandbox.get(sbx.id)
 nxt = again.run(
     ["/work/agent/bin/python", "/work/agent/agent.py", "--continue"],
     cwd="/work/repo",
-    env={"ANTHROPIC_API_KEY": os.environ["ANTHROPIC_API_KEY"], "TASK": "Now add a contributing section."},
+    secrets=["ANTHROPIC_API_KEY"], env={"TASK": "Now add a contributing section."},
     timeout=1800,
 )
 ```
 
 ```bash title="curl" norun reason="needs your Anthropic API key"
-jq -n --arg key "$ANTHROPIC_API_KEY" '{
+jq -n '{
   command: ["node", "/work/agent/agent.mjs", "--continue"], cwd: "/work/repo",
-  env: {ANTHROPIC_API_KEY: $key, TASK: "Now add a contributing section."}
+  secrets: ["ANTHROPIC_API_KEY"], env: {TASK: "Now add a contributing section."}
 }' | curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
   -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" -d @-
 ```

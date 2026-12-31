@@ -27,6 +27,36 @@ fibre secret set CODEX_API_KEY
 **Your key never enters the sandbox.** Codex works with a stand-in, and Fibre adds the real key only on its
 requests to OpenAI's API.
 
+## The quickest way: one command
+
+`fibre prompt` gives Codex a task in the sandbox and shows its steps as it works. Before the turn, Fibre takes a
+[checkpoint](/sandboxes/checkpoints) of the whole sandbox; after it, you see what the turn cost; the next prompt
+continues the same conversation.
+
+```bash title="Terminal" norun reason="runs Codex with your own key"
+fibre create --name my-app
+fibre prompt my-app --agent codex --secret CODEX_API_KEY "make the tests pass"
+# checkpoint turn-1 · undo this turn with: fibre rewind my-app
+# ▸ Bash  npm test
+# ▸ Edit  src/date.ts
+# All 42 tests pass now.
+# this turn: 3m 12s, $0.0031 · my-app so far: $0.0031
+
+fibre prompt my-app --agent codex --secret CODEX_API_KEY "now add a changelog entry"   # the same conversation
+fibre rewind my-app                                    # not what you wanted? the sandbox is back before the turn
+```
+
+While it works, change its course or stop it, and give one task to several copies at once:
+
+```bash title="Terminal" norun reason="runs Codex with your own key"
+fibre prompt my-app --agent codex --secret CODEX_API_KEY --steer "use the existing date helper instead"
+fibre prompt my-app --stop
+fibre prompt my-app --agent codex --secret CODEX_API_KEY --tries 3 "make the checkout page load faster"
+fibre keep my-app 2                                    # my-app becomes what try 2 made
+```
+
+The rest of this page does the same by hand, step by step, for when Codex runs from your own code.
+
 ## Start a sandbox
 
 <CodeGroup>

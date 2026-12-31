@@ -180,14 +180,17 @@ base.delete()
 ## With a real agent
 
 To use a real agent, replace the stand-in with the agent's command. The rest of the code stays the same. Here,
-Claude Code works on three issues at once, each in its own sandbox, and commits its fix to a branch:
+Claude Code works on three issues at once, each in its own sandbox, and commits its fix to a branch. The key is a
+[protected secret](/production/secrets) stored once (`fibre secret set ANTHROPIC_API_KEY`): every sandbox gets a
+stand-in, and only Anthropic's API receives the real key. For one task tried several ways at once, see
+[parallel tries](/build-with-ai/parallel-tries).
 
 <CodeGroup>
 ```bash title="CLI" norun reason="needs your Anthropic API key"
 for issue in "#101 login fails on Safari" "#102 export ignores filters" "#103 typo in onboarding email"; do
   (
     S=$(fibre create --snapshot my-repo-with-agent --label batch=issues --label issue="${issue:1:3}" --json | jq -r .id)
-    fibre exec "$S" --timeout 1h --env ANTHROPIC_API_KEY="$ANTHROPIC_API_KEY" --env TASK="Fix $issue. Run the tests." \
+    fibre exec "$S" --timeout 1h --secret ANTHROPIC_API_KEY --env TASK="Fix $issue. Run the tests." \
       -- 'cd /work/repo && ~/.local/bin/claude -p "$TASK" --allowedTools "Read,Edit,Bash"'
     fibre exec "$S" --cwd /work/repo -- "git checkout -b fix/${issue:1:3} && git commit -qam 'Fix $issue'"
   ) &
@@ -202,7 +205,7 @@ await Promise.all(issues.map(async (issue) => {
   const sbx = await Sandbox.create({ snapshot: "my-repo-with-agent", labels: { batch: "issues", issue } });
   await sbx.run(
     ["sh", "-c", 'cd /work/repo && ~/.local/bin/claude -p "$TASK" --allowedTools "Read,Edit,Bash"'],
-    { env: { ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY!, TASK: `Fix ${issue}. Run the tests.` }, timeout: 3600 },
+    { secrets: ["ANTHROPIC_API_KEY"], env: { TASK: `Fix ${issue}. Run the tests.` }, timeout: 3600 },
   );
   await sbx.run(`cd /work/repo && git checkout -b fix/${issue.slice(1, 4)} && git commit -qam "Fix ${issue}"`);
 }));
@@ -221,7 +224,7 @@ async def fix(issue):
     sbx = await AsyncSandbox.create(snapshot="my-repo-with-agent", labels={"batch": "issues", "issue": issue})
     await sbx.run(
         ["sh", "-c", 'cd /work/repo && ~/.local/bin/claude -p "$TASK" --allowedTools "Read,Edit,Bash"'],
-        env={"ANTHROPIC_API_KEY": os.environ["ANTHROPIC_API_KEY"], "TASK": f"Fix {issue}. Run the tests."},
+        secrets=["ANTHROPIC_API_KEY"], env={"TASK": f"Fix {issue}. Run the tests."},
         timeout=3600,
     )
     await sbx.run(f'cd /work/repo && git checkout -b fix/{issue[1:4]} && git commit -qam "Fix {issue}"')
