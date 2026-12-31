@@ -27,7 +27,7 @@ This example makes a tiny project, describes its sandbox, and starts it with one
 
 <CodeGroup>
 ```bash title="CLI" run
-mkdir -p hello-app && cd hello-app
+mkdir -p ~/hello-app && cd ~/hello-app
 cat > server.py <<'PY'
 import http.server
 class H(http.server.BaseHTTPRequestHandler):
@@ -48,6 +48,7 @@ what you need. For this project:
 
 <CodeGroup>
 ```bash title="CLI" run
+cd ~/hello-app
 fibre init
 cat > fibre.toml <<'TOML'
 name = "hello-app"
@@ -74,6 +75,7 @@ TOML
 
 <CodeGroup>
 ```bash title="CLI" run
+cd ~/hello-app
 SBX=$(fibre create --json | jq -r .id)
 # using fibre.toml
 # hello-app  sbx-…
@@ -81,8 +83,8 @@ SBX=$(fibre create --json | jq -r .id)
 # setup: echo "$GREETING" > built.txt
 # setup done in 0 s
 # start: python3 server.py (kept running, across sleep and wake)
-sleep 2
-curl -sSf "$(fibre url "$SBX")"
+URL=$(fibre url "$SBX")
+until curl -sSf "$URL"; do sleep 1; done   # the server answers within a few seconds
 ```
 </CodeGroup>
 
@@ -184,7 +186,7 @@ When a repository has no `fibre.toml` but has `.devcontainer/devcontainer.json` 
 <CodeGroup>
 ```bash title="CLI" run
 fibre delete "$SBX"
-cd .. && rm -rf hello-app
+rm -rf ~/hello-app
 ```
 </CodeGroup>
 
