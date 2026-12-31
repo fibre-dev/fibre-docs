@@ -2,68 +2,278 @@
 title: "Run on a schedule"
 sidebarTitle: "Schedules"
 icon: "clock"
-description: "Run a command in a sandbox at set times, from a cron expression in your time zone. A sleeping sandbox wakes for each run and sleeps again after it; the last run's exit code and output are kept."
+description: "Run a command in a sandbox at set times, from a cron expression in your time zone. A sleeping sandbox wakes for each run and sleeps again after it, so a nightly job costs only the minutes it runs. The last run's exit code and output are kept."
 ---
 
-A schedule runs a command in a sandbox at the times of a **cron expression**. The sandbox does not need to stay
-awake for it: **a sleeping sandbox wakes for each run**, with its files and memory as it left them, and goes back to
-sleep after its idle timeout. You pay only for the time it is awake.
+A schedule runs a command in a sandbox at the times of a **cron expression**. The sandbox does not stay awake waiting:
+**a sleeping sandbox wakes for each run**, with its files, installed packages and memory as it left them, and goes back
+to sleep after. A nightly job costs only the minutes it runs, and there is no server, cron daemon or queue to keep.
 
-Use it for a nightly report, a sync every hour, a test run before you start work, or an agent that triages new issues
-each morning.
+| Use it for | Like this |
+|---|---|
+| A nightly report or export | `0 2 * * *` → `npm run report` |
+| A sync every hour | `@hourly` → `python3 sync.py` |
+| An agent that triages new issues each morning | `0 8 * * 1-5` → `fibre prompt`'s agent with a stored key |
+| Tests against production every 15 minutes | `*/15 * * * *` → `npm run smoke` |
 
-## Add a schedule
+## See it: a schedule, run now, and its result
 
-```bash title="Terminal" norun reason="needs a sandbox of your own"
-fibre schedule add my-app --cron '0 7 * * 1-5' -- npm run report
+This example adds a schedule to a sandbox, runs it once right away (it keeps its times), and reads the outcome. Run
+it yourself.
+
+<Steps>
+<Step title="Start a sandbox">
+
+<CodeGroup>
+```bash title="CLI" run
+SBX=$(fibre create --lifetime 20m --idle-timeout 1m --label docs=schedules --json | jq -r .id)
 ```
 
-That runs `npm run report` in `my-app` at 7:00 on weekdays. The time zone is your computer's, unless you pass
-another with `--tz`, such as `--tz Europe/Paris` or `--tz UTC`. More examples:
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
 
-| When | `--cron` |
-|---|---|
-| Every hour | `@hourly`, or `0 * * * *` |
-| Every day at 2:30 | `30 2 * * *` |
-| Every 15 minutes during working hours | `*/15 9-17 * * 1-5` |
-| The first day of each month at 6:00 | `0 6 1 * *` |
+const sbx = await Sandbox.create({ lifetime: 1200, idleTimeout: 60, labels: { docs: "schedules" } });
+```
+
+```python title="Python" run
+import time
+from fibre import Sandbox
+
+sbx = Sandbox.create(lifetime=1200, idle_timeout=60, labels={"docs": "schedules"})
+```
+
+```bash title="curl" run capture=SBX=.id
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"lifetime_sec": 1200, "idle_timeout_sec": 60, "labels": {"docs": "schedules"}}'
+```
+</CodeGroup>
+
+</Step>
+<Step title="Add a schedule">
+
+Every hour, append the time to a file. The time zone is yours: `Europe/Paris`, `America/New_York`, `UTC`.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre schedule add "$SBX" --cron '@hourly' --tz UTC -- sh -c 'date -u >> /work/runs.txt; echo "run $(wc -l < /work/runs.txt)"'
+```
+
+```typescript title="TypeScript" run
+const hourly = await sbx.schedule({
+  cron: "@hourly",
+  timezone: "UTC",
+  command: 'date -u >> /work/runs.txt; echo "run $(wc -l < /work/runs.txt)"',
+});
+console.log(hourly.next_run_at); // the top of the next hour
+```
+
+```python title="Python" run
+hourly = sbx.schedule("@hourly", 'date -u >> /work/runs.txt; echo "run $(wc -l < /work/runs.txt)"', timezone="UTC")
+print(hourly["next_run_at"])  # the top of the next hour
+```
+
+```bash title="curl" run capture=SCHEDULE=.schedule.id
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/schedules" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"cron": "@hourly", "timezone": "UTC", "command": "date -u >> /work/runs.txt; echo \"run $(wc -l < /work/runs.txt)\""}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "schedule": {
+    "id": "…",
+    "cron": "@hourly",
+    "timezone": "UTC",
+    "next_run_at": "…",
+    "last_run": null
+  }
+}
+```
+</Accordion>
+
+</Step>
+<Step title="Run it now, and read how it went">
+
+A schedule can run once on demand, besides its times. Its outcome is kept on the schedule: when it ran, its status,
+its exit code and the end of its output.
+
+<CodeGroup>
+```bash title="CLI" run
+ID=$(fibre schedule list "$SBX" --json | jq -r '.[0].id')
+fibre schedule run "$SBX" "$ID"
+until [ "$(fibre schedule list "$SBX" --json | jq -r '.[0].last_run.status')" = exited ]; do sleep 1; done
+fibre schedule list "$SBX" --output     # its next run, and the last one: exited 0, "run 1"
+```
+
+```typescript title="TypeScript" run
+await sbx.runSchedule(hourly.id);
+let last = (await sbx.schedules())[0].last_run;
+while (last?.status !== "exited" && last?.status !== "failed") {
+  await new Promise((r) => setTimeout(r, 1000));
+  last = (await sbx.schedules())[0].last_run;
+}
+console.log(last.status, last.exit_code, last.output.trim()); // exited 0 run 1
+```
+
+```python title="Python" run
+sbx.run_schedule(hourly["id"])
+last = sbx.schedules()[0]["last_run"]
+while not last or last["status"] not in ("exited", "failed"):
+    time.sleep(1)
+    last = sbx.schedules()[0]["last_run"]
+print(last["status"], last["exit_code"], last["output"].strip())  # exited 0 run 1
+```
+
+```bash title="curl" run
+curl -sS -o /dev/null -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/schedules/$SCHEDULE/run" -H "Authorization: Bearer $FIBRE_API_KEY"
+for i in $(seq 1 30); do
+  S=$(curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX/schedules" -H "Authorization: Bearer $FIBRE_API_KEY" | jq -r '.schedules[0].last_run.status')
+  [ "$S" = exited ] && break; sleep 1
+done
+curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX/schedules" -H "Authorization: Bearer $FIBRE_API_KEY" | jq '.schedules[0].last_run'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response" expected
+{
+  "status": "exited",
+  "exit_code": 0
+}
+```
+</Accordion>
+
+A run that could not start, for example because the account is out of credit, is `refused`, with the reason in
+`error`. A run with a non-zero exit code is `failed`, with its output, so you can see what went wrong.
+
+</Step>
+</Steps>
+
+## Write the times
 
 The expression has five fields: minute, hour, day of the month, month and day of the week. `@hourly`, `@daily`,
 `@weekly` and `@monthly` work too.
 
-A command that needs a key gets it from a [stored secret](/production/secrets), by name:
+| When | `cron` |
+|---|---|
+| Every hour | `@hourly`, or `0 * * * *` |
+| Every day at 2:30 | `30 2 * * *` |
+| Every 15 minutes during working hours | `*/15 9-17 * * 1-5` |
+| Weekdays at 7:00 | `0 7 * * 1-5` |
+| The first day of each month at 6:00 | `0 6 1 * *` |
 
-```bash title="Terminal" norun reason="needs a sandbox and a stored secret of your own"
-fibre schedule add my-app --cron '0 8 * * *' --secret ANTHROPIC_API_KEY -- \
+In the CLI the time zone is your computer's unless you pass `--tz`; over the API and in the SDKs it is UTC unless you
+pass `timezone`.
+
+## Give a run its keys
+
+A run gets [stored secrets](/production/secrets) by name, protected as everywhere else: the sandbox holds a stand-in,
+and the service receives the real key. An agent that triages issues every morning:
+
+<CodeGroup>
+```bash title="CLI" norun reason="needs stored keys of your own"
+fibre schedule add my-app --cron '0 8 * * 1-5' --tz Europe/Paris \
+  --secret ANTHROPIC_API_KEY --secret GITHUB_TOKEN -- \
   claude -p "triage the issues opened since yesterday" --dangerously-skip-permissions
 ```
 
-## See how it went
-
-```bash title="Terminal" norun reason="needs a sandbox of your own"
-fibre schedule list my-app            # each schedule, its next run and the last one's result
-fibre schedule list my-app --output   # with the end of the last run's output
-fibre schedule run my-app <id>        # run one now; it keeps its times
-fibre schedule remove my-app <id>
+```typescript title="TypeScript" norun reason="needs stored keys of your own"
+await sbx.schedule({
+  cron: "0 8 * * 1-5",
+  timezone: "Europe/Paris",
+  cwd: "/work/repo",
+  secrets: ["ANTHROPIC_API_KEY", "GITHUB_TOKEN"],
+  command: 'claude -p "triage the issues opened since yesterday" --dangerously-skip-permissions',
+});
 ```
 
-Each schedule keeps its **last run**: when it started, whether it `exited` (exit code 0) or `failed`, its exit code,
-and the last 4,000 characters of its output. A run that could not start, for example because the account is out of
-credit, is `refused`, with the reason.
+```python title="Python" norun reason="needs stored keys of your own"
+sbx.schedule(
+    "0 8 * * 1-5",
+    'claude -p "triage the issues opened since yesterday" --dangerously-skip-permissions',
+    timezone="Europe/Paris",
+    cwd="/work/repo",
+    secrets=["ANTHROPIC_API_KEY", "GITHUB_TOKEN"],
+)
+```
+</CodeGroup>
+
+Give the GitHub token only what the job needs, such as `fibre secret update GITHUB_TOKEN --read-only`, and every
+request it made is in `fibre secret log my-app`.
+
+## List, run and remove
+
+<CodeGroup>
+```bash title="CLI" run
+fibre schedule list "$SBX"            # each schedule, its next run and the last one's result
+```
+
+```typescript title="TypeScript" run
+for (const s of await sbx.schedules()) console.log(s.id, s.cron, s.next_run_at, s.last_run?.status);
+await sbx.deleteSchedule(hourly.id);
+```
+
+```python title="Python" run
+for s in sbx.schedules():
+    print(s["id"], s["cron"], s["next_run_at"], (s["last_run"] or {}).get("status"))
+sbx.delete_schedule(hourly["id"])
+```
+
+```bash title="curl" run
+curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX/schedules/$SCHEDULE" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+In the CLI: `fibre schedule run <sandbox> <id>` runs one now, `fibre schedule remove <sandbox> <id>` removes it.
 
 ## Good to know
 
 | | |
 |---|---|
 | How many | Up to 10 schedules per sandbox |
-| How exact | A run starts within about 15 seconds of its time, plus the time the sandbox takes to wake |
-| Overlapping runs | When a run is still going at the next time, that next run is skipped |
+| When a run starts | Within about 15 seconds of its time, plus the moment a sleeping sandbox takes to wake |
+| A run still going at the next time | The next one is skipped, so runs never pile up |
 | The user | Commands run as the sandbox's user, as `fibre exec` does |
-| A deleted sandbox | Its schedules are deleted with it |
+| What each run sees | The sandbox's variables, the secrets named on the schedule, and `cwd` if given |
+| A deleted sandbox | Its schedules go with it |
+| What it costs | The time the sandbox is awake for the run; asleep in between, nothing for compute |
 
-## From the API
+## Clean up
 
-`POST /v1/sandboxes/{id}/schedules` with `cron`, `timezone` (UTC if left out), `command` (a list of arguments, or one
-string for a shell) and, optionally, `cwd` and `secrets`. `GET` lists them with `next_run_at` and `last_run`,
-`POST …/schedules/{sid}/run` runs one now, and `DELETE …/schedules/{sid}` removes it. See the
-[API reference](/api-reference/introduction).
+<CodeGroup>
+```bash title="CLI" run
+fibre delete "$SBX"
+```
+
+```typescript title="TypeScript" run
+await sbx.delete();
+```
+
+```python title="Python" run
+sbx.delete()
+```
+
+```bash title="curl" run
+curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Sleep and wake" icon="moon" href="/sandboxes/sleep-and-wake">
+    What a sleeping sandbox keeps between runs.
+  </Card>
+  <Card title="Secrets" icon="key" href="/production/secrets">
+    Keys a run uses but never holds.
+  </Card>
+  <Card title="Webhooks" icon="bolt" href="/production/webhooks">
+    Be told when a sandbox stops or crashes.
+  </Card>
+  <Card title="Usage and activity" icon="gauge" href="/sandboxes/monitoring">
+    What each run woke for, and what it cost.
+  </Card>
+</CardGroup>
