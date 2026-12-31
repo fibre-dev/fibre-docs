@@ -1,96 +1,269 @@
 ---
 title: "Troubleshooting"
 icon: "wrench"
-description: "The problems developers hit most, what causes each, and the fix: sandboxes that do not start, commands that stop, packages that will not install, servers that do not answer at their URL, and programs missing after a wake."
+description: "The problems developers hit most, why each happens, and the fix as a command you can run: sandboxes that do not start, commands that stop, servers that do not answer, keys that are refused, agents that are not signed in, and more."
 ---
+
+Each section names what you see, why it happens, and **the fix as a command**. Most come down to one setting. When
+something here does not match what you see, [`fibre feedback`](#still-stuck) reaches the team from your terminal.
 
 ## A sandbox from my own image does not start
 
 **What you see:** the create call fails after a while (`start_failed`, or an error about a port not ready).
 
-**Why:** with your own `image`, Fibre treats it as a server: it runs the image's command and waits for it to answer
-on `exposed_port` (8000). A base image like `python:3.12-slim` runs nothing that listens, or exits at once.
+**Why:** with your own `image`, Fibre treats it as a server: it runs the image's command and waits for it to answer on
+`exposed_port` (8000). A base image like `python:3.12-slim` runs nothing that listens, or exits at once.
 
-**Fix:** for an image you run commands in, add `"ready": "process"`. For an app image, set `exposed_port` to the
-port it listens on. See [bring your own image](/sandboxes/sizes#bring-your-own-image).
+**Fix:** for an image you run commands in, ask for it to count as ready as soon as it runs. For an app image, give the
+port it listens on.
+
+<CodeGroup>
+```bash title="CLI" run
+fibre run --rm --image python:3.12-slim --process-ready -- python3 -c "print('ready')"
+```
+
+```typescript title="TypeScript" run
+import { Sandbox } from "@fibre-dev/sdk";
+
+const sbx = await Sandbox.create({ image: "python:3.12-slim", ready: "process", lifetime: 600 });
+console.log((await sbx.run("python3 --version")).stdout); // Python 3.12.…
+await sbx.delete();
+```
+
+```python title="Python" run
+from fibre import Sandbox
+
+with Sandbox.create(image="python:3.12-slim", ready="process", lifetime=600) as sbx:
+    print(sbx.run("python3 --version").stdout)  # Python 3.12.…
+```
+</CodeGroup>
+
+See [bring your own image](/sandboxes/sizes#bring-your-own-image).
 
 ## My command stops after 30 seconds
 
-**Why:** `POST /v1/sandboxes/{id}/exec` waits at most 30 seconds. A command still running then is stopped, and the
-answer is `504 exec_timeout`.
+**Why:** the quick `POST /v1/sandboxes/{id}/exec` waits at most 30 seconds; a command still running then is stopped
+(`504 exec_timeout`).
 
-**Fix:** use a [background command](/sandboxes/running-commands) (`POST /v1/sandboxes/{id}/commands`), which has no
-time limit, and follow its output. In the SDKs, `sbx.run()` already does this.
+**Fix:** run it as a [background command](/sandboxes/running-commands), which has no time limit. The SDKs' `run()` and
+`fibre exec` already do:
+
+```bash title="curl" norun reason="needs a sandbox of your own"
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands?follow=1" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"command": ["sh", "-c", "npm ci && npm test"]}'
+```
 
 ## `pip install` fails with "externally managed environment"
 
-**Why:** the default image's system Python refuses packages installed outside a virtual environment.
+**Why:** the default image's system Python keeps its own packages apart from yours.
 
-**Fix:** `python3 -m venv /work/.venv && /work/.venv/bin/pip install …`. It takes a second. See
-[install what is missing](/sandboxes/sizes#install-what-is-missing).
+**Fix:** a virtual environment, made in a second:
+
+```bash title="CLI" run
+fibre run --rm -- sh -c 'python3 -m venv /work/.venv && /work/.venv/bin/pip install -q requests && /work/.venv/bin/python -c "import requests; print(requests.__version__)"'
+```
+
+See [install what is missing](/sandboxes/sizes#install-what-is-missing).
 
 ## My dev server does not answer at the sandbox's URL
 
 Check, in order:
 
-1. **The sandbox was created with `exposed_port`** set to the port the server listens on (8000 unless set).
-2. **The server listens on `0.0.0.0`**, not only `localhost`: `--host 0.0.0.0` for Vite, Next.js and most dev servers.
-3. **The framework accepts the sandbox's hostname.** Vite answers "Blocked request" otherwise: set
-   `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` to the sandbox's `hostname`, or `server.allowedHosts`.
-4. **It is still running.** Start servers with `keep: true`, and check with `curl -s localhost:<port>` from an exec.
+1. **The port has an address.** The main address serves `exposed_port` (8000 unless set); any other port needs
+   publishing: `fibre url my-app 5173`.
+2. **The server is up.** Wait for it instead of guessing: `fibre wait-port my-app 5173`.
+3. **It listens on `0.0.0.0`** for the main address (`--host 0.0.0.0` for Vite, Next.js and most dev servers). A
+   published port reaches `localhost` too.
+4. **The framework accepts the sandbox's hostname.** Vite answers "Blocked request" otherwise: set `server.allowedHosts`
+   or `__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS` to the sandbox's `hostname`. A published port needs neither.
+5. **It is still running.** Start servers with `keep` so they carry on across sleep and wake.
+
+```bash title="CLI" norun reason="needs a sandbox with a dev server of your own"
+fibre exec my-app --detach --keep -- npm run dev -- --host 0.0.0.0
+fibre wait-port my-app 5173 && fibre url my-app 5173
+```
 
 See [public URLs](/connect/public-urls).
 
+## The address answers 401 "This sandbox is private"
+
+**Why:** the sandbox is [private](/connect/private-urls): its addresses open only with a share link.
+
+**Fix:** open it with a link, or make it public again:
+
+```bash title="CLI" norun reason="needs a private sandbox of your own"
+fibre share my-app                 # a link to open, good for 24 hours
+fibre open my-app                  # opens it for you with a one-hour link
+fibre update my-app --public       # or: anybody with the address again
+```
+
+A program sends the link's token in the `x-fibre-link` header.
+
 ## A program I started is gone after the sandbox woke up
 
-**Why:** on the `standard` runtime, only the sandbox's main program and commands started with `keep: true` carry on
-across sleep. A plain command still running at the sleep is not restored.
+**Why:** on the `standard` runtime, the sandbox's main program and commands started with `keep` carry on across
+sleep; a plain command still running at the sleep is not brought back.
 
-**Fix:** start long-lived programs with `keep: true`, or use the `vm` runtime, where every process is kept. See
-[what is kept](/sandboxes/sleep-and-wake#what-is-kept).
+**Fix:** start long-lived programs with `keep`, or use the `vm` runtime, where every process is kept:
+
+```bash title="CLI" norun reason="needs a sandbox of your own"
+fibre exec my-app --detach --keep -- python3 worker.py
+```
+
+See [what is kept](/sandboxes/sleep-and-wake#what-is-kept).
 
 ## Command calls answer `409 not_running`
 
-**Why:** the sandbox is asleep. Commands belong to its awake period, so their list, status and output are gone after
-a sleep.
+**Why:** the sandbox is asleep. Commands belong to an awake period, so their list, status and output are gone after a
+sleep.
 
-**Fix:** read results before the sandbox can sleep (a running command keeps it awake), or write them to a file and
-read it with the [files API](/sandboxes/files), which wakes the sandbox.
+**Fix:** have the command write its result to a file, and read it with the [files API](/sandboxes/files), which wakes
+the sandbox:
+
+```bash title="CLI" norun reason="needs a sandbox of your own"
+fibre exec my-app --detach -- sh -c 'npm test > /work/test-report.txt 2>&1'
+fibre cp my-app:/work/test-report.txt .      # any time later, asleep or not
+```
 
 ## My sandbox never sleeps
 
-**Why:** something keeps it busy: a running command, a program using CPU, open network traffic (including an open
-browser tab on its URL or a connected browser client), or `idle_timeout_sec: 0`.
+**Why:** something keeps it busy: a running command, a program using CPU, open network traffic (an open browser tab
+on its address counts), or an idle timeout of 0.
 
-**Fix:** check `GET /v1/billing/current` for what is awake, and the sandbox's `idle_timeout_sec`. End background
-commands you no longer need. See [when it sleeps](/sandboxes/sleep-and-wake#when-it-sleeps).
+**Fix:** see what it is doing and why it woke, then end what you no longer need:
+
+```bash title="CLI" norun reason="needs a sandbox of your own"
+fibre top my-app             # its CPU right now
+fibre activity my-app        # when and why it woke
+fibre commands my-app        # background commands still running
+fibre update my-app --idle-timeout 2m
+```
+
+Many wakes from "a request to its address" mean something is visiting it: make it [private](/connect/private-urls)
+and visits without a link no longer wake it. See [when it sleeps](/sandboxes/sleep-and-wake#when-it-sleeps).
 
 ## Code in my sandbox cannot reach a site
 
-**Why:** the sandbox was created with a `network` allow list that does not include the site, or `{"block": true}`.
+**Why:** the sandbox was created with a `network` allow list that does not include the site, or with no network.
 
-**Fix:** add the host (and any host it redirects to, such as a CDN) to `allow` on a new sandbox. See
-[network access](/production/network).
+**Fix:** a sandbox whose list includes the host, and any host it redirects to (a CDN, for example):
+
+```bash title="CLI" run
+fibre run --rm --allow pypi.org,files.pythonhosted.org -- sh -c 'curl -s -o /dev/null -w "%{http_code}\n" https://pypi.org/simple/'
+```
+
+See [network access](/production/network).
+
+## A request with my key is refused with 403 `fibre_secret_rule`
+
+**Why:** the [secret's rules](/production/secrets#limit-what-a-key-can-do) do not allow that request. The answer names
+the rule and the command that changes it.
+
+**Fix:** see what was refused, then allow what the work needs:
+
+```bash title="CLI" norun reason="uses a secret of your own"
+fibre secret log my-app --refused
+fibre secret update GITHUB_TOKEN --allow "POST /repos/*/*/pulls"
+```
+
+## A request with my key gets 429 with `x-fibre-refused: cap`
+
+**Why:** the sandbox used the key as often as its cap allows (`--per-minute` or `--per-day`).
+
+**Fix:** wait for `retry-after` seconds, or raise the cap: `fibre secret update ANTHROPIC_API_KEY --per-minute 120`
+(`--no-cap` removes it).
+
+## `fibre secret check` says a key does not reach its service
+
+**Fix:** run it, and follow what it says it found:
+
+```bash title="CLI" norun reason="needs a sandbox with secrets of your own"
+fibre secret check my-app
+```
+
+It checks, from inside the sandbox, that each key's stand-in is in place, that a request reaches its service with the
+key, and that the sandbox's tools trust the connection.
+
+## `fibre prompt` says the agent is not signed in
+
+**Fix:** store the agent's key once and give it by name; the sandbox holds a stand-in:
+
+```bash title="CLI" norun reason="uses a key of your own"
+fibre secret set ANTHROPIC_API_KEY
+fibre prompt my-app --secret ANTHROPIC_API_KEY "make the tests pass"
+```
+
+Gemini CLI takes `GEMINI_API_KEY`, Amp `AMP_API_KEY`, Codex `CODEX_API_KEY`. OpenCode needs none to start: it comes
+with free models. See [coding agents](/build-with-ai/coding-agents#one-command-for-any-of-them).
+
+## `fibre wait-port` gives up
+
+**Why:** nothing listens on that port in time: the server is still installing, failed, or listens on another port.
+
+**Fix:** look at its output, then wait longer if it is just slow:
+
+```bash title="CLI" norun reason="needs a sandbox with a server of your own"
+fibre commands my-app                 # find the server's command
+fibre logs my-app <command-id>        # what it printed
+fibre wait-port my-app 3000 --timeout 3m
+```
+
+## A copy does not see the variables I gave it
+
+**Why:** a copy from a snapshot gets new variables for every command started in it, but the programs that were
+already running when the snapshot was taken are the same programs, with the environment they started with.
+
+**Fix:** restart those programs in the copy, so they start with the new values:
+
+```bash title="CLI" norun reason="needs a copy of your own"
+fibre fork my-app staging --env API_URL=https://staging.example.com
+fibre exec staging -- pkill -f server.js; fibre exec staging --detach --keep -- node server.js
+```
+
+## `fibre create` refuses to copy a folder
+
+**Why:** outside a git repository there is no `.gitignore` to say what belongs, so a folder over 100 MB or 10,000 files
+is not copied whole.
+
+**Fix:** make it a git repository with a `.gitignore`, or tell [`fibre.toml`](/setup/fibre-toml) not to copy:
+
+```bash title="CLI" norun reason="in a folder of your own"
+git init && echo node_modules/ > .gitignore && fibre create
+```
 
 ## Docker says it cannot connect to the daemon
 
-**Why:** Docker needs the `vm` runtime, and the daemon must be running.
+**Why:** the sandbox was created without asking for Docker, so it runs where Docker is not available.
 
-**Fix:** create the sandbox with `needs: ["docker"]`, start `dockerd` (as the entrypoint, or in the background), and
-wait for `docker info` to succeed before using it. See [Docker and Compose](/use-cases/docker).
+**Fix:** ask for it when you create the sandbox. Fibre picks a runtime that can run it, and the daemon starts by
+itself the first time you run `docker`:
+
+```bash title="CLI" norun reason="starts a VM with Docker"
+fibre create --name stack --needs docker --size medium
+fibre ssh stack -- docker run --rm hello-world
+```
+
+See [Docker and Compose](/use-cases/docker).
 
 ## `429 sandbox_limit`
 
-**Why:** your account keeps as many sandboxes as its plan allows. Sleeping sandboxes count too.
+**Why:** your account keeps as many sandboxes as its plan allows; sleeping ones count too.
 
-**Fix:** delete sandboxes you no longer need (`Sandbox.list({ labels })` finds them), or move to a larger plan. See
-[limits](/production/errors-and-limits#limits).
+**Fix:** delete the ones you no longer need, or move to a larger plan:
+
+```bash title="CLI" norun reason="deletes sandboxes of your own"
+fibre top --once                                                   # what you have, and what each costs
+fibre list --label task=eval --json | jq -r '.[].id' | xargs -n1 fibre delete
+```
+
+See [limits](/production/errors-and-limits#limits).
 
 ## `429 org_limit`
 
 **Why:** your sandboxes already use as much of the capacity that could run this one as one account may.
 
-**Fix:** stop or delete sandboxes you no longer need, or ask for a smaller size.
+**Fix:** stop or delete sandboxes you no longer need, or ask for a smaller size (`--size small`).
 
 ## Still stuck?
 
