@@ -1,35 +1,74 @@
 ---
 title: "Use cases"
 icon: "lightbulb"
-description: "Complete, runnable programs for the jobs developers use Fibre for: code interpreters, coding agents, parallel agents, a sandbox per user, previews, CI, evals and Docker environments."
+description: "Complete, runnable programs for the jobs developers use Fibre for: code interpreters, coding agents, parallel agents and tries, a sandbox per user, private previews, CI, evals and Docker environments. Pick yours and run it."
 ---
 
-Each page is **one real job, solved end to end**: what you are building, the program that does it, what it costs,
-and what to change for production. Copy the code, swap in your repo or your model, and run it.
+Each page is **one real job, solved end to end**: what you are building, the program that does it, what it costs, and
+what to change for production. Copy the code, swap in your repository or your model, and run it. Every example on
+these pages is run against Fibre before it is published.
+
+The shortest one fits on a line: a fresh, isolated machine runs a command and is gone.
+
+```bash title="Terminal" run
+fibre run --rm -- python3 -c "import platform; print('hello from', platform.system())"
+```
+
+## Find yours
+
+| You are building | Start here | What it uses |
+|---|---|---|
+| An AI app whose model writes and runs code | [A code interpreter](/use-cases/run-code) | Commands, files, network rules |
+| An agent that changes a repository | [A coding agent on your repo](/use-cases/coding-agent) | Protected keys, checkpoints, `fibre prompt` |
+| Several approaches to one task, compared | [Parallel tries](/build-with-ai/parallel-tries) | Copies of a live sandbox, keep one in place |
+| Many agents or jobs at once | [Many agents in parallel](/use-cases/parallel) | Snapshots, labels, fan-out |
+| A product where each user gets a machine | [A sandbox per user](/use-cases/sandbox-per-user) | Sleep, labels, lifetimes, costs |
+| A live preview of every branch | [Preview environments](/use-cases/dev-server) | Published ports, private URLs, `fibre.toml` |
+| A test run in a clean machine from any CI | [Tests and CI](/use-cases/ci) | Files, streamed output, exit codes |
+| Scoring a model or an agent on many tasks | [Evals and RL](/use-cases/evals) | Snapshots, no network, parallel |
+| A whole stack with containers and a database | [Docker and Compose](/use-cases/docker) | The VM runtime |
 
 <CardGroup cols={2}>
   <Card title="A code interpreter for your AI app" icon="wand-magic-sparkles" href="/use-cases/run-code">
-    A model writes Python, a sandbox per conversation runs it, variables and charts come back. **Run commands, files, network.**
+    A model writes Python, a sandbox per conversation runs it, variables and charts come back.
   </Card>
   <Card title="A coding agent on your repo" icon="code-branch" href="/use-cases/coding-agent">
-    Claude Code fixes a failing test in its own machine; you check the diff before anything leaves. **Commands, keys, sleep.**
+    An agent fixes a failing test in its own machine; you check the diff before anything leaves.
+  </Card>
+  <Card title="Parallel tries" icon="code-compare" href="/build-with-ai/parallel-tries">
+    One task to three copies at once, each with its own address; keep the best, in place.
   </Card>
   <Card title="Many agents in parallel" icon="diagram-project" href="/use-cases/parallel">
-    One snapshot, one copy per task, all at once, results collected. **Snapshots, labels.**
+    One snapshot, one copy per task, all at once, results collected.
   </Card>
   <Card title="A sandbox per user" icon="users" href="/use-cases/sandbox-per-user">
-    A workspace for every user of your product, with the monthly cost worked out. **Sleep, labels, lifetime.**
+    A workspace for every user of your product, with the monthly cost worked out.
   </Card>
   <Card title="Preview environments" icon="code-pull-request" href="/use-cases/dev-server">
-    A live link for every pull request, updating as code changes. **Public URLs, keep.**
+    A live link for every pull request, updating as code changes, private if you want.
   </Card>
   <Card title="Tests and CI" icon="flask-vial" href="/use-cases/ci">
-    Run a suite in a clean sandbox from any CI, stream the output, keep failures to debug. **Files, streaming.**
+    Run a suite in a clean sandbox from any CI, stream the output, keep failures to debug.
   </Card>
   <Card title="Evals and RL" icon="chart-line" href="/use-cases/evals">
-    One identical environment per episode, all in parallel, scored inside. **Snapshots, no network.**
+    One identical environment per episode, all in parallel, scored inside.
   </Card>
   <Card title="Docker and Compose environments" icon="docker" href="/use-cases/docker">
-    A whole stack with a database for agents, tests or development, asleep with every container up. **VM runtime.**
+    A whole stack with a database, asleep with every container up.
   </Card>
 </CardGroup>
+
+## What makes them work
+
+The same few building blocks appear across every use case. Each is one call:
+
+| Building block | What it gives you |
+|---|---|
+| [Sleep and wake](/sandboxes/sleep-and-wake) | A sandbox per user or per task that costs nothing for compute between uses, and wakes where it was |
+| [Snapshots](/setup/snapshots) | Every new sandbox starts already prepared, programs running |
+| [Checkpoints](/sandboxes/checkpoints) | Any step, an agent's included, is one call to undo |
+| [Protected secrets](/production/secrets) | Code uses your keys without ever holding them, within rules you set |
+| [Private URLs](/connect/private-urls) | Previews only the people you choose can open |
+| [Schedules](/sandboxes/schedules) | Jobs that wake their sandbox, run, and let it sleep again |
+| [Usage and activity](/sandboxes/monitoring) | What every sandbox is doing and costing, live |
+| [`fibre.toml`](/setup/fibre-toml) | A repository's environment in a file: one command for every teammate and agent |

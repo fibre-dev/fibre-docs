@@ -80,3 +80,58 @@ curl -sS -o /dev/null -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authoriza
 
 Every client reads your API key from the `FIBRE_API_KEY` environment variable. See
 [API keys](/get-started/api-keys) to create one.
+
+## Install
+
+<CodeGroup>
+```bash title="TypeScript" norun reason="installs into your own project"
+npm install @fibre-dev/sdk        # or pnpm add, yarn add, bun add
+```
+
+```bash title="Python" norun reason="installs into your own environment"
+pip install fibre-sdk             # or uv add fibre-sdk
+```
+
+```bash title="CLI" norun reason="installs on your own computer"
+npm install -g @fibre-dev/cli     # or a single binary from the CLI page
+fibre login
+```
+</CodeGroup>
+
+## What each client does for you
+
+| | TypeScript | Python | CLI |
+|---|---|---|---|
+| Your key from `FIBRE_API_KEY` | ✓ | ✓ | ✓, or `fibre login` |
+| Safe retries (a create is never made twice) | ✓, and your own `idempotencyKey` | ✓, and your own `idempotency_key` | ✓ |
+| Output streamed as it is written | ✓ | ✓ (and `asyncio`) | ✓ |
+| Errors you can catch, by kind | `NotFoundError`, `RateLimitError`, … | `NotFoundError`, `RateLimitError`, … | exit codes, `--json` |
+| Long commands without a time limit | `run`, `spawn` | `run`, `spawn` | `exec`, `--detach` |
+| Wait until a server listens | `waitForPort` | `wait_for_port` | `fibre wait-port` |
+| Snapshots, copies, checkpoints and rewind | ✓ | ✓ | ✓, and `fibre fork`, `fibre prompt` |
+| Protected secrets with rules, caps and their log | ✓ | ✓ | ✓, and `fibre secret check` |
+| Private addresses and share links | ✓ | ✓ | ✓ |
+| What runs and what it costs | `stats`, `listStats`, `activity` | `stats`, `list_stats`, `activity` | `fibre top`, `fibre activity` |
+| Schedules | ✓ | ✓ | ✓ |
+| Coding agents in a sandbox | your code | your code | `fibre prompt` (five agents), `--tries` |
+
+Anything the API can do that a client has no method for yet goes through its built-in HTTP client, with the same key,
+retries and errors:
+
+<CodeGroup>
+```typescript title="TypeScript" run
+import { Fibre } from "@fibre-dev/sdk";
+
+const fibre = new Fibre();
+const pricing = await fibre.json<{ sizes: unknown[] }>("GET", "/v1/pricing");
+console.log(pricing.sizes.length > 0); // true
+```
+
+```python title="Python" run
+from fibre import Fibre
+
+fibre = Fibre()
+pricing = fibre.json("GET", "/v1/pricing")
+print(len(pricing["sizes"]) > 0)  # True
+```
+</CodeGroup>
