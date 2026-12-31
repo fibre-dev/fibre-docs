@@ -217,6 +217,69 @@ print("version 2" in updated)  # True: same sandbox, same link, new code
 </Step>
 </Steps>
 
+## Keep a preview private
+
+A preview of unreleased work, or of a customer's project, should open only for the people you choose. Make the
+sandbox **private**: its address then answers only with a share link, the app needs no sign-in code, and crawlers or
+strangers are turned away without waking it. Post the link on the pull request instead of the bare address:
+
+<CodeGroup>
+```bash title="CLI" run
+fibre update "$SBX" --private
+LINK=$(fibre share "$SBX" --note "PR $PR" --expires 7d)
+curl -s -o /dev/null -w "%{http_code}\n" "$URL"            # 401: no link
+curl -s "$LINK" | grep -q main.js && echo "the link opens the preview"
+```
+
+```typescript title="TypeScript" run
+await sbx.update({ private: true });
+const link = await sbx.share({ note: `PR ${pr}`, expiresIn: 7 * 86400 });
+console.log((await fetch(sbx.url)).status); // 401: no link
+console.log((await fetch(link.url).then((r) => r.text())).includes("main.js")); // true: the link opens it
+```
+
+```python title="Python" run
+import urllib.error
+
+sbx.update(private=True)
+link = sbx.share(note=f"PR {pr}", expires_in=7 * 86400)
+try:
+    urlopen(sbx.url)
+except urllib.error.HTTPError as e:
+    print(e.code)  # 401: no link
+print("main.js" in urlopen(link["url"]).read().decode())  # True: the link opens it
+```
+</CodeGroup>
+
+A reviewer who opens the link in a browser keeps working as they click around, live reload included; a test that
+calls the preview from CI sends the link's token in the `x-fibre-link` header. Revoke a link when the review is
+done, or let it expire. See [private URLs and share links](/connect/private-urls).
+
+## Describe the preview in the repository
+
+So that every branch gets the same preview, put its settings in a [`fibre.toml`](/setup/fibre-toml) at the top of the
+repository. In CI, `fibre create` in the checked-out branch then copies the code in, installs, and starts the dev
+server, in one command:
+
+```toml title="fibre.toml"
+name = "preview"
+port = 5173
+private = true
+idle_timeout = "10m"
+lifetime = "7d"
+
+[setup]
+run = "npm ci"
+
+[start]
+run = "npm run dev -- --host 0.0.0.0"
+```
+
+```bash title="In CI" norun reason="in a repository of your own"
+SBX=$(fibre create --label pr=$PR --json | jq -r .id)       # the branch's files, installed, dev server running
+LINK=$(fibre share "$SBX" --note "PR $PR" --expires 7d)     # post this on the pull request
+```
+
 ## When the PR closes
 
 When the pull request is merged or closed, find its sandbox by label and delete it:
@@ -277,7 +340,7 @@ A few things to keep in mind with previews:
 | Dev servers | Listen on `0.0.0.0`, and allow the sandbox's hostname if the framework checks the `Host` header |
 | Hot reload | Its WebSocket passes through the sandbox's URL |
 | Sleep | After `idleTimeout` with nobody looking; **an open preview tab keeps it awake** |
-| Who can open it | Anyone with the link. For a private preview, create the sandbox with `private: true` and hand out [share links](/connect/private-urls) |
+| Who can open it | Anyone with the address, or, [private](#keep-a-preview-private), only people with a share link |
 | Cost | Awake time only: a preview looked at for 15 minutes a day costs 15 minutes a day |
 
 ## Related
