@@ -44,13 +44,13 @@ link = sbx.embed("terminal", origins=["https://app.example.com"], expires_in=360
 print(link["url"], link["expires_at"])
 ```
 
-```bash title="curl" run
+```bash title="curl" run capture=SBX=.id
 SBX=$(curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" -H "Authorization: Bearer $FIBRE_API_KEY" \
   -H "Content-Type: application/json" -d '{"lifetime_sec": 900, "labels": {"docs": "embed"}}' | jq -r .id)
 curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/embed" -H "Authorization: Bearer $FIBRE_API_KEY" \
   -H "Content-Type: application/json" \
   -d '{"view": "terminal", "origins": ["https://app.example.com"], "expires_in_sec": 3600}' \
-  | jq '{view, origins, read_only}'
+  | jq '{id, view, origins, read_only}'
 ```
 </CodeGroup>
 
