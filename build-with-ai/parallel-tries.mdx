@@ -151,6 +151,6 @@ Over the API, adopting is one call: `POST /v1/sandboxes/{id}/adopt` with `{"from
   touched.
 - **Each try has your sandbox's secrets** the way your sandbox has them: protected keys stay
   [out of every copy](/production/secrets).
-- **On the `vm` runtime**, start tries and keep one between commands: a copy is taken when no command is running
-  in the sandbox.
+- **On the `vm` runtime**, start servers with `--keep`: a copy is taken with them running. Tries wait only for a
+  command you are attached to, such as a `fibre exec` still running.
 - **`--detach`** starts the tries and returns at once; `fibre tries my-app` shows them, `fibre logs` follows one.

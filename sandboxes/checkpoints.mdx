@@ -241,9 +241,10 @@ Delete one with `fibre checkpoints my-app --delete before-migration` (`sbx.delet
 
 - **Keep the programs you want back.** Start a dev server or a worker with `--keep`. That is what carries it
   through a sleep, and through a rewind too.
-- **On the `vm` runtime, take checkpoints between commands.** A checkpoint there is taken when no command is
-  running. `fibre prompt` takes its checkpoint before the agent starts, and tells you when a running command
-  means there is none for that turn. The default runtime takes one at any moment.
+- **On the `vm` runtime, start servers with `--keep` and checkpoint any time.** A kept server is saved with the
+  sandbox and comes back counting after a rewind. A checkpoint waits only for a command you are attached to: a
+  `fibre exec` still running, a `--detach` without `--keep`, an open shell. `fibre prompt` takes its checkpoint
+  before the agent starts, so every turn gets one. The default runtime takes one at any moment.
 - **A rewind reaches what is in the sandbox.** A commit already pushed, an email already sent, a row written to a
   database somewhere else are outside it. For those, give the agent [a key that can only
   read](/production/secrets#limit-what-a-key-can-do), and a rewind covers the rest.
@@ -323,6 +324,6 @@ curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX" -H "Authorization: Bearer 
 | `checkpoint_limit` | The sandbox has 20 checkpoints of your own | Delete one, then take the next |
 | `checkpoint_not_found` | No checkpoint has this name | `fibre checkpoints my-app` lists them |
 | `no_checkpoints` | A rewind with nothing to go back to | Take a checkpoint first |
-| `conflict` | On `vm`: a command is running; or the sandbox is starting or going to sleep | Take it between commands, or try again in a few seconds |
+| `conflict` | On `vm`: a command you are attached to is running; or the sandbox is starting or going to sleep | Start servers with `--keep`, take it when the command ends, or try again in a few seconds |
 | `snapshots_uploading` | Two checkpoints of this sandbox are still being stored | Try again in a few seconds |
 | `rewind_failed` | The sandbox could not be brought back just now | Try again shortly: the checkpoint and the state you left are kept |
