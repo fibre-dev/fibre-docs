@@ -197,7 +197,7 @@ These are the most common ways to use a Docker sandbox:
 Docker needs the `vm` runtime, and `needs: ["docker"]` selects it for you. On a `standard` sandbox, `docker` says
 so instead of starting. Images are downloaded from public registries, or from your own private registry once you
 store a [registry login](/setup/registries). Another image of your own can run Docker too, such as Docker's
-`docker:27-dind` with `dind dockerd` as its `entrypoint`.
+`docker:27-dind` with `dind dockerd` as its `entrypoint` and `ready: "process"` (the daemon serves nothing on a port).
 </Note>
 
 ## Related

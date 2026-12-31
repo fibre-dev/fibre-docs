@@ -111,6 +111,7 @@ const sbx = await Sandbox.create({
   image: "docker:27-dind",
   needs: ["docker"],
   entrypoint: ["sh", "-c", "dind dockerd > /var/log/dockerd.log 2>&1"],   // the Docker daemon is its main program
+  ready: "process",                                                       // it serves nothing on a port: ready once it runs
   size: "medium",
   lifetime: 900,
   labels: { docs: "runtimes" },
@@ -123,6 +124,7 @@ sbx = Sandbox.create(
     image="docker:27-dind",
     needs=["docker"],
     entrypoint=["sh", "-c", "dind dockerd > /var/log/dockerd.log 2>&1"],  # the Docker daemon is its main program
+    ready="process",  # it serves nothing on a port: ready once it runs
     size="medium",
     lifetime=900,
     labels={"docs": "runtimes"},
@@ -137,6 +139,7 @@ curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes" \
     "image": "docker:27-dind",
     "needs": ["docker"],
     "entrypoint": ["sh", "-c", "dind dockerd > /var/log/dockerd.log 2>&1"],
+    "ready": "process",
     "size": "medium",
     "lifetime_sec": 900,
     "labels": {"docs": "runtimes"}
