@@ -341,6 +341,12 @@
             ]
           },
           {
+            "group": "Feedback",
+            "pages": [
+              "POST /v1/feedback"
+            ]
+          },
+          {
             "group": "Pricing",
             "pages": [
               "GET /v1/pricing"

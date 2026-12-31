@@ -10197,6 +10197,97 @@
           }
         }
       }
+    },
+    "/v1/feedback": {
+      "post": {
+        "summary": "Send feedback",
+        "operationId": "sendFeedback",
+        "description": "Tells the Fibre team about something that went wrong, surprised you, or that you would like. A person reads every message. Any API key may send it, whatever its scopes; 20 an hour per organization. Include a `request_id` from an error to point at the exact request. Never include secrets.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "message": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 4000,
+                    "description": "What happened, what you expected, or what you would like"
+                  },
+                  "sandbox": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64,
+                    "description": "The sandbox it is about, by ID"
+                  },
+                  "context": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "anyOf": [
+                        {
+                          "type": "string",
+                          "maxLength": 500
+                        },
+                        {
+                          "type": "number"
+                        },
+                        {
+                          "type": "boolean"
+                        }
+                      ]
+                    },
+                    "propertyNames": {
+                      "maxLength": 64
+                    },
+                    "description": "Where it comes from: the client and its version, the operating system, the agent"
+                  }
+                },
+                "required": [
+                  "message"
+                ],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Success",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "received_at": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "received_at"
+                  ],
+                  "additionalProperties": true
+                }
+              }
+            }
+          },
+          "default": {
+            "description": "An error; its code is listed at https://docs.fibre.dev/api-reference/errors",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "tags": [

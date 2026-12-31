@@ -94,5 +94,13 @@ wait for `docker info` to succeed before using it. See [Docker and Compose](/use
 
 ## Still stuck?
 
-Note the `request_id` from the error, the sandbox ID and what you expected, and contact support. The `request_id`
-lets us find the exact request.
+**Tell us from where you are.** One command sends your message straight to the Fibre team, and a person reads every
+one:
+
+```bash title="Terminal" norun reason="sends a message to the Fibre team"
+fibre feedback --sandbox my-app "the first wake after a night took long; request_id req_…"
+```
+
+Include the `request_id` from the error, what you did and what you expected: the `request_id` lets us find the exact
+request. An agent connected to Fibre's [MCP server](/build-with-ai/mcp-server) can do the same with its
+`send_feedback` tool, and over HTTP it is `POST /v1/feedback` with any API key. You can also contact support.
