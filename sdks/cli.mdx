@@ -105,6 +105,7 @@ A few more things you can do with a running sandbox:
 | Pass your input to a command | `cat data.csv \| fibre exec <sandbox> -i -- python3 load.py` |
 | Run something in the background | `fibre exec <sandbox> --detach -- npm run build`, then `fibre logs <sandbox> <command-id> -f` |
 | Keep a server running, even across sleep | `fibre exec <sandbox> --detach --keep -- node server.js` |
+| Keep it running and bring it back if it crashes | `fibre exec <sandbox> --name web --restart -- node server.js`, then `fibre logs <sandbox> web -f` |
 | See its public address, or open it | `fibre url <sandbox>`, `fibre open <sandbox>` |
 | Give another port its own public address | `fibre url <sandbox> 5173`: see [more ports](/connect/public-urls#more-ports) |
 | Keep its addresses to the people you choose | `fibre update <sandbox> --private`, then `fibre share <sandbox>` prints a link to send: see [private URLs](/connect/private-urls) |

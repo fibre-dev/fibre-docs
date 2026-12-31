@@ -617,6 +617,9 @@ curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
   "stderr_bytes": 0,
   "stdin": false,
   "keep": true,
+  "name": null,
+  "restart": false,
+  "max_restarts": null,
   "pid": "…",
   "log": "…"
 }
@@ -624,7 +627,9 @@ curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
 </Accordion>
 
 - **A kept command runs on its own**, so its status is `detached`. Its output is written to the file named in
-  `log`, inside the sandbox, which you can read with the [files API](/sandboxes/files). `pid` is its process ID.
+  `log`, inside the sandbox: `fibre logs` and `output()` read it from there, and `pid` is its process ID.
+- **Give it a name** (`--name web`, `name: "web"`) and use the name in place of its ID: `fibre logs my-app web -f`,
+  `fibre kill my-app web`, `sbx.command("web")`.
 - **It carries on across sleep and wake.** On the `standard` runtime, this is only true for programs started with
   `keep`. On the `vm` runtime every process survives a sleep. [Sleep and wake](/sandboxes/sleep-and-wake) explains
   why.
@@ -664,9 +669,10 @@ health endpoint and the image needs no extra tools.
 
 ### Restart it if it fails
 
-A worker that should come back after a crash runs under a small loop, started with `keep`: when the program exits
-with an error, the loop starts it again after a pause, and a clean exit ends it. The loop itself is the kept
-command, so it also carries on across sleep and wake:
+Start it with **`restart`** and Fibre starts the program again whenever it exits with an error: after 1 second, then
+2, 4 and so on up to 30 seconds between tries. A clean exit ends it, and `kill` stops it for good. Restarts carry on
+across sleep and wake and through a [rewind](/sandboxes/checkpoints), and `max_restarts` sets a limit (none by
+default). `restart` implies `keep`, and a name makes it easy to check on:
 
 <CodeGroup>
 ```bash title="CLI" run
@@ -677,8 +683,9 @@ n = int(open("/work/tries").read()) if os.path.exists("/work/tries") else 0
 open("/work/tries", "w").write(str(n + 1))
 sys.exit(0 if n >= 2 else 1)
 PY
-fibre exec "$SBX" --detach --keep -- sh -c 'until python3 /work/worker.py; do echo "crashed, restarting" >&2; sleep 1; done'
-sleep 5; fibre exec "$SBX" -- cat /work/tries   # 3: it failed twice, was started again, and then succeeded
+fibre exec "$SBX" --name worker --restart -- python3 /work/worker.py
+sleep 6; fibre exec "$SBX" -- cat /work/tries   # 3: it failed twice, was started again, and then succeeded
+fibre logs "$SBX" worker                        # [fibre] exited with 1: restart 1 in 1s …
 ```
 
 ```typescript title="TypeScript" run
@@ -688,9 +695,10 @@ n = int(open("/work/tries").read()) if os.path.exists("/work/tries") else 0
 open("/work/tries", "w").write(str(n + 1))
 sys.exit(0 if n >= 2 else 1)
 `);
-await sbx.spawn(["sh", "-c", 'until python3 /work/worker.py; do echo "crashed, restarting" >&2; sleep 1; done'], { keep: true });
-await new Promise((r) => setTimeout(r, 5000));
+await sbx.spawn(["python3", "/work/worker.py"], { name: "worker", restart: true });
+await new Promise((r) => setTimeout(r, 6000));
 console.log(await sbx.files.read("/work/tries")); // 3
+console.log((await sbx.command("worker")).restarts); // 2
 ```
 
 ```python title="Python" run
@@ -702,14 +710,29 @@ n = int(open("/work/tries-py").read()) if os.path.exists("/work/tries-py") else 
 open("/work/tries-py", "w").write(str(n + 1))
 sys.exit(0 if n >= 2 else 1)
 """)
-sbx.spawn(["sh", "-c", 'until python3 /work/worker-py.py; do echo "crashed, restarting" >&2; sleep 1; done'], keep=True)
-time.sleep(5)
+sbx.spawn(["python3", "/work/worker-py.py"], name="worker", restart=True)
+time.sleep(6)
 print(sbx.files.read("/work/tries-py"))  # 3
+print(sbx.command("worker").restarts)  # 2
+```
+
+```bash title="curl" run
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/commands" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"command": ["python3", "-m", "http.server", "8002"], "cwd": "/work", "name": "web", "restart": true, "max_restarts": 10}'
 ```
 </CodeGroup>
 
-To restart it whatever its exit code, use `while true; do …; sleep 1; done`. To stop it, kill the kept command: the
-loop and the program go together.
+Its status, by name, says how it is doing: `alive` (running now), `restarts` (how many times it was started again)
+and `last_exit` (the code it last exited with):
+
+```bash title="curl: check on it" run
+curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX/commands/web" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+
+A name belongs to one running command at a time: starting another `web` while the first runs answers `409
+conflict`. Kill the first, or pick another name. The restarts and their exit codes are in its output, so `fibre logs
+my-app web` shows when and why it came back.
 
 ## Working directory and environment
 

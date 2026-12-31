@@ -14,7 +14,7 @@ repository**, and `fibre create` does all of it in one command, for you, for eve
 | **One command for the whole environment** | `fibre create` in the repo reads `fibre.toml`: settings, files, setup, start |
 | **The repo's own files** | What git tracks plus new files it does not ignore, and the history in `.git`. `node_modules` and build output stay behind |
 | **Setup done once** | `[setup] run` runs after the files are in: `npm ci`, `pip install`, a database migration |
-| **The app already running** | `[start] run` is kept running, across sleep and wake, at the sandbox's address |
+| **The app already running** | `[start] run` is kept running, across sleep and wake, at the sandbox's address; with `restart = true` it comes back if it crashes |
 | **Already have a dev container?** | No `fibre.toml`? Fibre reads `.devcontainer/devcontainer.json` instead |
 | **A file to start from** | `fibre init` writes one from your `package.json`, Python files or `devcontainer.json` |
 
@@ -134,7 +134,11 @@ run = "npm ci"
 
 [start]                      # kept running, across sleep and wake
 run = "npm run dev -- --host 0.0.0.0"
+restart = true               # started again if it fails (1 s, doubling to 30 s between tries)
 ```
+
+The start command is named `start`: `fibre logs my-app start -f` follows its output, `fibre kill my-app start`
+stops it.
 
 **A typo is caught, not ignored.** A setting Fibre does not know, or a value it cannot take, stops `fibre create`
 with the setting's name, so the sandbox you get is always the one the file describes.

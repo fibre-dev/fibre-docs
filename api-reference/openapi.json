@@ -398,6 +398,39 @@
               "null"
             ],
             "description": "A kept command's output file in the sandbox."
+          },
+          "name": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The name it was started with: every `{cid}` route takes it in place of the ID."
+          },
+          "restart": {
+            "type": "boolean",
+            "description": "Started again when it exits with an error."
+          },
+          "max_restarts": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "With `restart`: the most times it is started again (`0`: no limit)."
+          },
+          "alive": {
+            "type": "boolean",
+            "description": "A kept command: whether it is running in the sandbox now. In a single command's status."
+          },
+          "restarts": {
+            "type": "integer",
+            "description": "With `restart`: how many times it has been started again. In a single command's status."
+          },
+          "last_exit": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "description": "With `restart`: the code it last exited with. In a single command's status."
           }
         },
         "required": [
@@ -2633,6 +2666,20 @@
                       "type": "string"
                     },
                     "description": "Stored secrets this command alone gets as environment variables, by name"
+                  },
+                  "name": {
+                    "type": "string",
+                    "description": "A name to use in place of its ID in every `{cid}` route, such as `web`: lowercase letters, digits and `-`, at most 40. One running command has it at a time."
+                  },
+                  "restart": {
+                    "type": "boolean",
+                    "description": "`true` to start it again whenever it exits with an error, after 1 s doubling to 30 s. Implies `keep`."
+                  },
+                  "max_restarts": {
+                    "type": "integer",
+                    "minimum": 0,
+                    "maximum": 1000,
+                    "description": "With `restart`: the most times it is started again. `0` or left out: no limit."
                   }
                 },
                 "required": [
@@ -2734,6 +2781,39 @@
                         "null"
                       ],
                       "description": "A kept command's output file in the sandbox."
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The name it was started with: every `{cid}` route takes it in place of the ID."
+                    },
+                    "restart": {
+                      "type": "boolean",
+                      "description": "Started again when it exits with an error."
+                    },
+                    "max_restarts": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "With `restart`: the most times it is started again (`0`: no limit)."
+                    },
+                    "alive": {
+                      "type": "boolean",
+                      "description": "A kept command: whether it is running in the sandbox now. In a single command's status."
+                    },
+                    "restarts": {
+                      "type": "integer",
+                      "description": "With `restart`: how many times it has been started again. In a single command's status."
+                    },
+                    "last_exit": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "With `restart`: the code it last exited with. In a single command's status."
                     }
                   },
                   "required": [
@@ -2917,6 +2997,39 @@
                               "null"
                             ],
                             "description": "A kept command's output file in the sandbox."
+                          },
+                          "name": {
+                            "type": [
+                              "string",
+                              "null"
+                            ],
+                            "description": "The name it was started with: every `{cid}` route takes it in place of the ID."
+                          },
+                          "restart": {
+                            "type": "boolean",
+                            "description": "Started again when it exits with an error."
+                          },
+                          "max_restarts": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "With `restart`: the most times it is started again (`0`: no limit)."
+                          },
+                          "alive": {
+                            "type": "boolean",
+                            "description": "A kept command: whether it is running in the sandbox now. In a single command's status."
+                          },
+                          "restarts": {
+                            "type": "integer",
+                            "description": "With `restart`: how many times it has been started again. In a single command's status."
+                          },
+                          "last_exit": {
+                            "type": [
+                              "integer",
+                              "null"
+                            ],
+                            "description": "With `restart`: the code it last exited with. In a single command's status."
                           }
                         },
                         "required": [
@@ -2999,7 +3112,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The command's ID."
+            "description": "The command's ID, or the name it was started with."
           }
         ],
         "responses": {
@@ -3083,6 +3196,39 @@
                         "null"
                       ],
                       "description": "A kept command's output file in the sandbox."
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The name it was started with: every `{cid}` route takes it in place of the ID."
+                    },
+                    "restart": {
+                      "type": "boolean",
+                      "description": "Started again when it exits with an error."
+                    },
+                    "max_restarts": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "With `restart`: the most times it is started again (`0`: no limit)."
+                    },
+                    "alive": {
+                      "type": "boolean",
+                      "description": "A kept command: whether it is running in the sandbox now. In a single command's status."
+                    },
+                    "restarts": {
+                      "type": "integer",
+                      "description": "With `restart`: how many times it has been started again. In a single command's status."
+                    },
+                    "last_exit": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "With `restart`: the code it last exited with. In a single command's status."
                     }
                   },
                   "required": [
@@ -3158,7 +3304,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The command's ID."
+            "description": "The command's ID, or the name it was started with."
           },
           {
             "name": "stdout_offset",
@@ -3257,7 +3403,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The command's ID."
+            "description": "The command's ID, or the name it was started with."
           }
         ],
         "requestBody": {
@@ -3342,7 +3488,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The command's ID."
+            "description": "The command's ID, or the name it was started with."
           }
         ],
         "responses": {
@@ -3416,7 +3562,7 @@
             "schema": {
               "type": "string"
             },
-            "description": "The command's ID."
+            "description": "The command's ID, or the name it was started with."
           }
         ],
         "requestBody": {
@@ -3525,6 +3671,39 @@
                         "null"
                       ],
                       "description": "A kept command's output file in the sandbox."
+                    },
+                    "name": {
+                      "type": [
+                        "string",
+                        "null"
+                      ],
+                      "description": "The name it was started with: every `{cid}` route takes it in place of the ID."
+                    },
+                    "restart": {
+                      "type": "boolean",
+                      "description": "Started again when it exits with an error."
+                    },
+                    "max_restarts": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "With `restart`: the most times it is started again (`0`: no limit)."
+                    },
+                    "alive": {
+                      "type": "boolean",
+                      "description": "A kept command: whether it is running in the sandbox now. In a single command's status."
+                    },
+                    "restarts": {
+                      "type": "integer",
+                      "description": "With `restart`: how many times it has been started again. In a single command's status."
+                    },
+                    "last_exit": {
+                      "type": [
+                        "integer",
+                        "null"
+                      ],
+                      "description": "With `restart`: the code it last exited with. In a single command's status."
                     }
                   },
                   "required": [

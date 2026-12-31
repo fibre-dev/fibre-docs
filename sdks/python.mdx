@@ -279,8 +279,8 @@ For reference, here is every class and method in the SDK:
 | `Sandbox.get(id)` | One sandbox by ID |
 | `Sandbox.list(labels=…)` | Iterate over sandboxes, newest first, paging for you |
 | `sbx.run(cmd, cwd=…, env=…, secrets=…, timeout=…)` | Run and wait; returns `exit_code`, `stdout`, `stderr` |
-| `sbx.spawn(cmd, cwd=…, env=…, secrets=…, keep=…, stdin=…, timeout_sec=…)` | Start in the background; returns a `Command` |
-| `sbx.command(id)`, `sbx.commands()` | Find commands again |
+| `sbx.spawn(cmd, cwd=…, env=…, secrets=…, keep=…, stdin=…, timeout_sec=…, name=…, restart=…, max_restarts=…)` | Start in the background; returns a `Command`. `restart=True` starts it again whenever it fails |
+| `sbx.command(id)`, `sbx.commands()` | Find commands again (`command` takes an ID or a name) |
 | `sbx.files` | `write`, `read`, `read_bytes`, `list`, `stat`, `remove` |
 | `sbx.update(lifetime=…, idle_timeout=…, labels=…)` | Change what can change; `lifetime=None` removes the lifetime |
 | `sbx.refresh()` | Re-read its status |

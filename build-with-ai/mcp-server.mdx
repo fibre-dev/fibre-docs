@@ -134,7 +134,8 @@ your agent can treat them differently when it asks for your approval.
 Some agents stop waiting for a tool after about a minute. So `run_command` waits up to 45 seconds by default. If the
 command is still running then, it keeps running in the sandbox, and the result tells the agent its ID. The agent
 then reads the rest with `get_command`, from where it left off, until the command ends. For servers and watchers,
-the agent starts the command in the background and gets the ID straight away.
+the agent starts the command in the background and gets the ID straight away. With `name` and `restart`, a server
+gets a name the agent can check on (`get_command` with `web`) and comes back by itself if it crashes.
 
 Long output is cut in the middle, keeping the start and the end, so one noisy build does not fill the agent's
 context.
