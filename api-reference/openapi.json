@@ -11864,7 +11864,7 @@
                         "pending",
                         "active"
                       ],
-                      "description": "active once its DNS reaches Fibre; the certificate follows on the first HTTPS request"
+                      "description": "active once its DNS names this sandbox; the certificate follows on the first HTTPS request"
                     },
                     "target": {
                       "type": "string",
@@ -11895,6 +11895,28 @@
                       },
                       "description": "The DNS records to add"
                     },
+                    "verification": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "type": "string",
+                          "const": "TXT"
+                        },
+                        "name": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "type",
+                        "name",
+                        "value"
+                      ],
+                      "additionalProperties": false,
+                      "description": "For a domain that cannot be a CNAME (a root domain): this TXT record, with an A or ALIAS record to Fibre"
+                    },
                     "error": {
                       "type": "string",
                       "description": "While pending: why it is not active yet"
@@ -11915,6 +11937,7 @@
                     "status",
                     "target",
                     "records",
+                    "verification",
                     "url",
                     "created_at"
                   ],
@@ -12020,7 +12043,7 @@
                               "pending",
                               "active"
                             ],
-                            "description": "active once its DNS reaches Fibre; the certificate follows on the first HTTPS request"
+                            "description": "active once its DNS names this sandbox; the certificate follows on the first HTTPS request"
                           },
                           "target": {
                             "type": "string",
@@ -12051,6 +12074,28 @@
                             },
                             "description": "The DNS records to add"
                           },
+                          "verification": {
+                            "type": "object",
+                            "properties": {
+                              "type": {
+                                "type": "string",
+                                "const": "TXT"
+                              },
+                              "name": {
+                                "type": "string"
+                              },
+                              "value": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "type",
+                              "name",
+                              "value"
+                            ],
+                            "additionalProperties": false,
+                            "description": "For a domain that cannot be a CNAME (a root domain): this TXT record, with an A or ALIAS record to Fibre"
+                          },
                           "error": {
                             "type": "string",
                             "description": "While pending: why it is not active yet"
@@ -12071,6 +12116,7 @@
                           "status",
                           "target",
                           "records",
+                          "verification",
                           "url",
                           "created_at"
                         ],

@@ -56,6 +56,7 @@ curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/domains" \
   "records": [
     { "type": "CNAME", "name": "app.example.com", "value": "sbx-3f9a2c7e1b--acme.fibre.run" }
   ],
+  "verification": { "type": "TXT", "name": "_fibre.app.example.com", "value": "fibre-verify=5c1e9a0f7d2b4e6a8c3f1b9d0e7a2c4f" },
   "error": "No DNS record for app.example.com yet: add a CNAME record pointing it at sbx-3f9a2c7e1b--acme.fibre.run",
   "url": "https://app.example.com",
   "created_at": "2027-01-02T10:00:00.000Z"
@@ -71,7 +72,9 @@ Where your domain's DNS is hosted (your registrar or DNS provider), add the reco
 |---|---|---|
 | `CNAME` | `app` (or `app.example.com`, if your provider asks for the full name) | the `target` from the answer |
 
-Then wait: the domain turns **active** within a minute of the record going live. To watch it happen, add `--wait`
+Then wait: the domain turns **active** within a minute of the record going live. The CNAME names your sandbox, so
+it is also what proves the domain is yours: a record pointing at another account's sandbox never turns active for
+you. To watch it happen, add `--wait`
 on the CLI, or list the domains; while it is pending, `error` says exactly what is missing.
 
 <CodeGroup>
@@ -104,7 +107,8 @@ works everywhere else.
 ### Root domains and DNS proxies
 
 - **A root domain** (`example.com` itself) cannot hold a CNAME record. Use your DNS provider's **CNAME flattening** or
-  **ALIAS** record pointing at the same target, or serve the app at `www.example.com` or `app.example.com`.
+  **ALIAS** record pointing at the same target, and add the TXT record from `verification` (`_fibre.example.com`) so
+  Fibre can tell the domain is yours; or serve the app at `www.example.com` or `app.example.com` with a CNAME alone.
 - **Behind a CDN's proxy**, set the record to **DNS only** so Fibre can see it and issue the certificate.
 
 ## Serve a published port
