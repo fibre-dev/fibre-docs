@@ -1,0 +1,179 @@
+---
+title: "Custom domains"
+icon: "globe"
+description: "Serve a sandbox, or one of its published ports, at your own domain, such as app.example.com. Add one DNS record; the domain turns active by itself and the certificate is handled."
+---
+
+Every sandbox already has its own HTTPS address. When the app in it is ready for your users, put it at **your own
+domain** instead: `app.example.com`, `demo.yourcompany.com`, or one per customer. You add the domain to the sandbox,
+create **one CNAME record** where your DNS is hosted, and Fibre does the rest:
+
+- **It turns active by itself** as soon as the record resolves. Fibre checks every minute, so there is nothing to
+  click or call again.
+- **HTTPS is handled.** The certificate is issued on the first visit and renewed for you.
+- **It follows the sandbox.** The domain keeps working while the sandbox sleeps and wakes, and wakes it on the first
+  request like its own address does.
+- **Private stays private.** On a [private sandbox](/connect/private-urls), the domain opens only with a share link,
+  exactly like the sandbox's own address.
+
+## Add a domain
+
+<CodeGroup>
+```bash title="CLI" norun reason="needs a domain you own"
+fibre domain add my-app app.example.com
+```
+
+```typescript title="TypeScript" norun reason="needs a domain you own"
+import { Sandbox } from "@fibre-dev/sdk";
+
+const sbx = await Sandbox.get("my-app");
+const domain = await sbx.domains.add("app.example.com");
+console.log(domain.records); // the record to add
+```
+
+```python title="Python" norun reason="needs a domain you own"
+from fibre import Sandbox
+
+sbx = Sandbox.get("my-app")
+domain = sbx.domains.add("app.example.com")
+print(domain["records"])  # the record to add
+```
+
+```bash title="curl" norun reason="needs a domain you own"
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/domains" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"domain": "app.example.com"}'
+```
+</CodeGroup>
+
+<Accordion title="Response">
+```json title="response"
+{
+  "domain": "app.example.com",
+  "port": null,
+  "status": "pending",
+  "target": "sbx-3f9a2c7e1b--acme.fibre.run",
+  "records": [
+    { "type": "CNAME", "name": "app.example.com", "value": "sbx-3f9a2c7e1b--acme.fibre.run" }
+  ],
+  "error": "No DNS record for app.example.com yet: add a CNAME record pointing it at sbx-3f9a2c7e1b--acme.fibre.run",
+  "url": "https://app.example.com",
+  "created_at": "2027-01-02T10:00:00.000Z"
+}
+```
+</Accordion>
+
+## Add the record
+
+Where your domain's DNS is hosted (your registrar or DNS provider), add the record from `records`:
+
+| Type | Name | Value |
+|---|---|---|
+| `CNAME` | `app` (or `app.example.com`, if your provider asks for the full name) | the `target` from the answer |
+
+Then wait: the domain turns **active** within a minute of the record going live. To watch it happen, add `--wait`
+on the CLI, or list the domains; while it is pending, `error` says exactly what is missing.
+
+<CodeGroup>
+```bash title="CLI" norun reason="needs a domain you own"
+fibre domain add my-app app.example.com --wait   # prints the record, then waits until it is active
+fibre domain list my-app
+```
+
+```typescript title="TypeScript" norun reason="needs a domain you own"
+const [first] = await sbx.domains.list();
+console.log(first.status, first.error ?? ""); // pending "No DNS record…", then active
+```
+
+```python title="Python" norun reason="needs a domain you own"
+first = sbx.domains.list()[0]
+print(first["status"], first.get("error", ""))  # pending "No DNS record…", then active
+```
+
+```bash title="curl" norun reason="needs a domain you own"
+curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX/domains" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+<Tip>
+**Add the record before you open the domain in a browser.** A resolver that looks the name up before the record
+exists remembers the "not found" answer for a while, and the domain can look broken on your network even after it
+works everywhere else.
+</Tip>
+
+### Root domains and DNS proxies
+
+- **A root domain** (`example.com` itself) cannot hold a CNAME record. Use your DNS provider's **CNAME flattening** or
+  **ALIAS** record pointing at the same target, or serve the app at `www.example.com` or `app.example.com`.
+- **Behind a CDN's proxy**, set the record to **DNS only** so Fibre can see it and issue the certificate.
+
+## Serve a published port
+
+A sandbox can serve several apps, each on its own [published port](/connect/public-urls). Give a port its own domain
+with `port`; publish the port first.
+
+<CodeGroup>
+```bash title="CLI" norun reason="needs a domain you own"
+fibre url my-app 3000                                   # publish port 3000
+fibre domain add my-app api.example.com --port 3000     # serve it at api.example.com
+```
+
+```typescript title="TypeScript" norun reason="needs a domain you own"
+await sbx.domains.add("api.example.com", { port: 3000 });
+```
+
+```python title="Python" norun reason="needs a domain you own"
+sbx.domains.add("api.example.com", port=3000)
+```
+
+```bash title="curl" norun reason="needs a domain you own"
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/domains" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"domain": "api.example.com", "port": 3000}'
+```
+</CodeGroup>
+
+## In the console
+
+The **Domains** section of a sandbox's page adds domains, shows the record to create, and shows each domain's status
+as it turns active.
+
+## Remove a domain
+
+<CodeGroup>
+```bash title="CLI" norun reason="needs a domain you own"
+fibre domain remove my-app app.example.com
+```
+
+```typescript title="TypeScript" norun reason="needs a domain you own"
+await sbx.domains.remove("app.example.com");
+```
+
+```python title="Python" norun reason="needs a domain you own"
+sbx.domains.remove("app.example.com")
+```
+
+```bash title="curl" norun reason="needs a domain you own"
+curl -sS -X DELETE "$FIBRE_API_URL/v1/sandboxes/$SBX/domains/app.example.com" -H "Authorization: Bearer $FIBRE_API_KEY"
+```
+</CodeGroup>
+
+The domain stops serving the sandbox at once. Deleting the sandbox removes its domains too.
+
+## Good to know
+
+- **A sandbox can have up to 10 domains.** For more, spread them over sandboxes, one per app.
+- **A domain belongs to one sandbox at a time.** To move it, remove it, add it to the other sandbox, and point the
+  record at that sandbox's `target`.
+- **A domain nobody finishes** (its record never added) is released after a week, so another account can claim it.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Public URLs" icon="link" href="/connect/public-urls">
+    The address every sandbox has, and addresses for more ports.
+  </Card>
+  <Card title="Private URLs" icon="lock" href="/connect/private-urls">
+    Let in only the people you send a link, on every address and domain.
+  </Card>
+</CardGroup>

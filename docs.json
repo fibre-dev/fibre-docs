@@ -96,6 +96,7 @@
             "group": "Connect",
             "pages": [
               "connect/public-urls",
+              "connect/custom-domains",
               "connect/private-urls",
               "connect/ssh",
               "connect/browser",
@@ -219,7 +220,10 @@
               "GET /v1/sandboxes/{id}",
               "PATCH /v1/sandboxes/{id}",
               "DELETE /v1/sandboxes/{id}",
-              "POST /v1/sandboxes/{id}/exec"
+              "POST /v1/sandboxes/{id}/exec",
+              "POST /v1/sandboxes/{id}/domains",
+              "GET /v1/sandboxes/{id}/domains",
+              "DELETE /v1/sandboxes/{id}/domains/{domain}"
             ]
           },
           {

@@ -93,6 +93,11 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | <span id="exec_failed">`exec_failed`</span> | 502 | The command could not be run in the sandbox |
 | <span id="sandbox_unreachable">`sandbox_unreachable`</span> | 502 | The sandbox did not answer at its address: its app is not listening on the exposed port, or it is starting |
 | <span id="exec_timeout">`exec_timeout`</span> | 504 | The command ran past exec's 30 s limit and was stopped: start long commands in the background |
+| <span id="invalid_domain">`invalid_domain`</span> | 400 | Not a name that can be a [custom domain](/connect/custom-domains): a host name you own, not an IP address and not a Fibre name |
+| <span id="port_not_published">`port_not_published`</span> | 400 | The port has no address yet: publish it (`fibre url <sandbox> <port>`), then add the domain |
+| <span id="domain_limit">`domain_limit`</span> | 400 | The sandbox has as many custom domains as it can: remove one first |
+| <span id="domain_taken">`domain_taken`</span> | 409 | The domain is already a custom domain of a sandbox |
+| <span id="domain_not_found">`domain_not_found`</span> | 404 | The domain is not a custom domain of this sandbox |
 | <span id="desktop_required">`desktop_required`</span> | 409 | The sandbox has no desktop: create it with `needs: ["desktop"]` to use the [computer calls](/connect/desktop#let-an-agent-drive-it) |
 | <span id="invalid_action">`invalid_action`</span> | 400 | A computer action is malformed or past a limit of one call; `field` names it (`actions[3].coordinate`). Split a long turn over two calls |
 | <span id="engine_unreachable">`engine_unreachable`</span> | 502 | The sandbox's host did not answer: retry |
