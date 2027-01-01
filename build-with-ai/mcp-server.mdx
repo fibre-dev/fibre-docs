@@ -1,6 +1,6 @@
 ---
 title: "Give your coding agent sandboxes"
-description: "Add Fibre's MCP server to Claude Code, Codex, Cursor or OpenCode with one command, so your agent can run tests, builds, servers and untrusted code in sandboxes instead of on your machine. Add the Fibre skill so it knows when and how."
+description: "Add Fibre to Claude, Cursor, Claude Code, Codex or VS Code by its address, or run the MCP server with the CLI in one command, so your agent runs tests, builds, servers and untrusted code in sandboxes instead of on your machine. Add the Fibre skill so it knows when and how."
 icon: "plug"
 sidebarTitle: "MCP server and skill"
 ---
@@ -18,6 +18,74 @@ MCP server: you add it to your agent once, and from then on the agent starts it 
 This page is about your agent **using** sandboxes. To have your agent **write code** that uses Fibre, give it these
 docs instead: see [use Fibre from your coding agent](/build-with-ai/coding-agents).
 </Note>
+
+## Add Fibre by address, nothing to install
+
+Fibre also runs the MCP server for you, at **`https://api.fibre.dev/mcp`**. Add that address to your assistant with a
+Fibre [API key](/get-started/api-keys), and it gets the same tools, with nothing installed on your machine. It works
+in Claude on the web, desktop and mobile, in Cursor, Claude Code, Codex, VS Code and any client that sends a key in a
+header.
+
+<Tabs>
+<Tab title="Claude">
+In Claude, open **Settings > Connectors**, choose **Add custom connector**, and enter:
+
+- **URL:** `https://api.fibre.dev/mcp`
+- **Sign-in:** **API key**, your Fibre key, sent in the `Authorization` header (the dialog may call it **Request
+  headers**; `X-API-Key` works too)
+
+On a Team or Enterprise plan, everyone in the organization who uses the connector uses that one key, so give it only
+the [scopes](/get-started/api-keys#scopes) the team needs, or make it an [account key](/get-started/api-keys#a-key-for-the-account).
+</Tab>
+<Tab title="Claude Code">
+```bash title="Terminal" norun reason="changes your agent's settings"
+claude mcp add --transport http fibre https://api.fibre.dev/mcp --header "Authorization: Bearer $FIBRE_API_KEY"
+```
+</Tab>
+<Tab title="Cursor">
+In `~/.cursor/mcp.json`, with the key in `FIBRE_API_KEY` in your environment:
+
+```json title="~/.cursor/mcp.json" norun reason="your editor's settings"
+{
+  "mcpServers": {
+    "fibre": {
+      "url": "https://api.fibre.dev/mcp",
+      "headers": { "Authorization": "Bearer ${env:FIBRE_API_KEY}" }
+    }
+  }
+}
+```
+</Tab>
+<Tab title="Codex">
+```bash title="Terminal" norun reason="changes your agent's settings"
+codex mcp add fibre --url https://api.fibre.dev/mcp --bearer-token-env-var FIBRE_API_KEY
+```
+</Tab>
+<Tab title="VS Code">
+In `.vscode/mcp.json`; VS Code asks for the key once and stores it:
+
+```json title=".vscode/mcp.json" norun reason="your editor's settings"
+{
+  "servers": {
+    "fibre": {
+      "type": "http",
+      "url": "https://api.fibre.dev/mcp",
+      "headers": { "Authorization": "Bearer ${input:fibre-key}" }
+    }
+  },
+  "inputs": [{ "type": "promptString", "id": "fibre-key", "description": "Fibre API key", "password": true }]
+}
+```
+</Tab>
+</Tabs>
+
+The hosted server has every tool below except `upload` and `download`, which copy files on your own machine: put code
+in with `write_file`, or have the sandbox `git clone` it. Everything else works the same, and the key's limits hold:
+a key with only `sandboxes.read` can look but not create, and a key [bound to one sandbox](/get-started/api-keys#a-key-for-one-sandbox)
+works on that sandbox only.
+
+The rest of this page sets up the same server **on your own machine** with the CLI: it adds `upload` and `download`
+for your project's files, and the key stays in the CLI's sign-in instead of the assistant's settings.
 
 ## Before you start
 
