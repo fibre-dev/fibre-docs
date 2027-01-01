@@ -10,7 +10,8 @@ For that kind of work, a sandbox can have **a complete desktop**. It gives you:
 
 - **A familiar desktop** with windows and a taskbar, a **browser**, a **terminal** and **VS Code**.
 - **A link that a person opens in their own browser** to watch the desktop and take over when needed.
-- **Screenshots, clicks and keystrokes** that your agent sends as ordinary commands.
+- **Screenshots, clicks and keystrokes** for your agent, a whole model turn in one call, in Claude's, OpenAI's or
+  Gemini's own format.
 
 Like everything else in a sandbox, **the desktop goes to sleep with its windows still open**, and wakes up exactly
 as it was.
@@ -114,37 +115,32 @@ To show the desktop inside **your own web app**, give your page an [embed link](
 
 ## Let an agent drive it
 
-A computer-use agent works in a loop: **it looks at the screen, decides what to do, acts, and looks again.** On
-Fibre, each of those steps is a single command run in the sandbox. The desktop's screen is display `:1`, which is
-why the commands below start with `DISPLAY=:1`.
+A computer-use agent works in a loop: **it looks at the screen, decides what to do, acts, and looks again.** Every
+sandbox with a desktop has **`sandbox.computer`** for exactly that: screenshots, clicks, typing, keys and scrolling,
+with coordinates in screen pixels from the top left. **A whole turn of the model is one call**, screenshot
+included, so the loop stays fast.
 
 <Steps>
 <Step title="Look: take a screenshot">
 
 <CodeGroup>
 ```bash title="CLI" run
-fibre exec "$DESK" -- 'DISPLAY=:1 scrot -o /tmp/screen.png'
-fibre cp "$DESK:/tmp/screen.png" screen.png   # send it to your model
+fibre computer screenshot "$DESK" -o screen.png   # send it to your model
+file screen.png
 ```
 
 ```typescript title="TypeScript" run
-await desk.run("DISPLAY=:1 scrot -o /tmp/screen.png");
-const screen = await desk.files.readBytes("/tmp/screen.png");
+const screen = await desk.computer.screenshot();
 console.log(`${screen.byteLength} bytes of PNG`); // send these to your model
 ```
 
 ```python title="Python" run
-desk.run("DISPLAY=:1 scrot -o /tmp/screen.png")
-screen = desk.files.read_bytes("/tmp/screen.png")
+screen = desk.computer.screenshot()
 print(f"{len(screen)} bytes of PNG")  # send these to your model
 ```
 
 ```bash title="curl" run
-curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/exec" \
-  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
-  -d '{"command": ["sh", "-c", "DISPLAY=:1 scrot -o /tmp/screen.png && echo saved"]}'
-
-curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX/files/content?path=/tmp/screen.png" \
+curl -sS "$FIBRE_API_URL/v1/sandboxes/$SBX/computer/screenshot" \
   -H "Authorization: Bearer $FIBRE_API_KEY" -o screen.png
 file screen.png
 ```
@@ -156,90 +152,139 @@ PNG image data
 ```
 </Accordion>
 
-</Step>
-<Step title="Act: click and type">
+The screen is **1280×800**, a size every computer-use model reads as it is. For a closer look at small text, ask
+for one region at full size: `screenshot({ region: [x0, y0, x1, y1] })` in TypeScript, `region=(x0, y0, x1, y1)` in
+Python, `--region x0,y0,x1,y1` on the CLI.
 
-`xdotool` is a standard Linux tool that moves the mouse, clicks and types, exactly as a person would:
+</Step>
+<Step title="Act: click, type, press keys">
 
 <CodeGroup>
 ```bash title="CLI" run
-fibre exec "$DESK" -- "DISPLAY=:1 xdotool mousemove 640 400 click 1"   # click at x=640, y=400
-fibre exec "$DESK" -- "DISPLAY=:1 xdotool type 'hello from an agent'"   # type text
-fibre exec "$DESK" -- "DISPLAY=:1 xdotool key ctrl+l"                   # press keys
+fibre computer click "$DESK" 640 400            # click at x=640, y=400
+fibre computer type "$DESK" "hello from an agent"
+fibre computer key "$DESK" ctrl+l               # keys and combinations: Enter, ctrl+s, ctrl+shift+t
 ```
 
 ```typescript title="TypeScript" run
-await desk.run("DISPLAY=:1 xdotool mousemove 640 400 click 1");      // click at x=640, y=400
-await desk.run("DISPLAY=:1 xdotool type 'hello from an agent'");     // type text
-await desk.run("DISPLAY=:1 xdotool key ctrl+l");                     // press keys
+await desk.computer.click(640, 400);
+await desk.computer.type("hello from an agent");
+await desk.computer.key("ctrl+l");
 ```
 
 ```python title="Python" run
-desk.run("DISPLAY=:1 xdotool mousemove 640 400 click 1")  # click at x=640, y=400
-desk.run("DISPLAY=:1 xdotool type 'hello from an agent'")  # type text
-desk.run("DISPLAY=:1 xdotool key ctrl+l")  # press keys
+desk.computer.click(640, 400)
+desk.computer.type("hello from an agent")
+desk.computer.key("ctrl+l")
 ```
 
 ```bash title="curl" run
-curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/exec" \
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/computer" \
   -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
-  -d '{"command": ["sh", "-c", "DISPLAY=:1 xdotool mousemove 640 400 click 1 && DISPLAY=:1 xdotool type \"hello from an agent\" && echo done"]}'
+  -d '{"actions": [
+        {"action": "left_click", "coordinate": [640, 400]},
+        {"action": "type", "text": "hello from an agent"},
+        {"action": "key", "text": "ctrl+l"}
+      ]}'
 ```
 </CodeGroup>
 
 <Accordion title="Response">
 ```json title="response" expected
 {
-  "exit_code": 0,
-  "stdout": "done\n"
+  "results": [
+    { "ok": true },
+    { "ok": true },
+    { "ok": true }
+  ],
+  "cursor": { "x": 640, "y": 400 },
+  "screen": { "width": 1280, "height": 800 }
 }
 ```
 </Accordion>
 
-</Step>
-<Step title="Put it in a loop with your model">
+There is a call for every move a person makes: `click` (right, middle, double and triple too, with keys held),
+`move`, `drag`, `scroll`, `type`, `key` and `cursor`. Key names are read the way each model writes them:
+`Enter`, `Return`, `esc`, `PageUp`, `ctrl+A` and `cmd+c` all work.
 
-Now connect the two with a model. Each time round the loop, the model looks at the latest screenshot and replies
-with the next action, and your code turns that action into a command. Here is a sketch of the loop, with the call
-to your model left for you to fill in:
+</Step>
+<Step title="A whole turn in one call">
+
+A model usually asks for several actions at once. Send them together with `act()`: they run in order, **the first
+that fails stops the rest**, and a screenshot of the result comes back in the same answer.
 
 <CodeGroup>
-```typescript title="TypeScript" norun reason="needs a computer-use model and its API key"
-for (let step = 0; step < 30; step++) {
-  await desk.run("DISPLAY=:1 scrot -o /tmp/screen.png");
-  const screenshot = await desk.files.readBytes("/tmp/screen.png");
-
-  const action = await askModel({ task: "Open the browser and find today's weather in Paris", screenshot });
-  if (action.type === "done") break;
-
-  if (action.type === "click") await desk.run(`DISPLAY=:1 xdotool mousemove ${action.x} ${action.y} click 1`);
-  if (action.type === "type") await desk.run(`DISPLAY=:1 xdotool type ${JSON.stringify(action.text)}`);
-  if (action.type === "key") await desk.run(`DISPLAY=:1 xdotool key ${action.keys}`);
-}
+```bash title="CLI" run
+echo '[{"action": "left_click", "coordinate": [640, 400]}, {"action": "key", "text": "Escape"}]' \
+  | fibre computer act "$DESK" - --screenshot after.png
 ```
 
-```python title="Python" norun reason="needs a computer-use model and its API key"
-import shlex
+```typescript title="TypeScript" run
+const turn = await desk.computer.act(
+  [
+    { action: "left_click", coordinate: [640, 400] },
+    { action: "key", text: "Escape" },
+  ],
+  { screenshot: true },
+);
+console.log(turn.results.map((r) => r.ok), turn.screenshot?.width); // [ true, true ] 1280
+```
 
-for step in range(30):
-    desk.run("DISPLAY=:1 scrot -o /tmp/screen.png")
-    screenshot = desk.files.read_bytes("/tmp/screen.png")
+```python title="Python" run
+turn = desk.computer.act(
+    [
+        {"action": "left_click", "coordinate": [640, 400]},
+        {"action": "key", "text": "Escape"},
+    ],
+    screenshot=True,
+)
+print([r["ok"] for r in turn["results"]], turn["screenshot"]["width"])  # [True, True] 1280
+```
 
-    action = ask_model(task="Open the browser and find today's weather in Paris", screenshot=screenshot)
-    if action["type"] == "done":
-        break
-
-    if action["type"] == "click":
-        desk.run(f"DISPLAY=:1 xdotool mousemove {action['x']} {action['y']} click 1")
-    if action["type"] == "type":
-        desk.run(f"DISPLAY=:1 xdotool type {shlex.quote(action['text'])}")
-    if action["type"] == "key":
-        desk.run(f"DISPLAY=:1 xdotool key {action['keys']}")
+```bash title="curl" run
+curl -sS -X POST "$FIBRE_API_URL/v1/sandboxes/$SBX/computer" \
+  -H "Authorization: Bearer $FIBRE_API_KEY" -H "Content-Type: application/json" \
+  -d '{"actions": [{"action": "left_click", "coordinate": [640, 400]}, {"action": "key", "text": "Escape"}], "screenshot": true}' \
+  | jq '{results, width: .screenshot.width}'
 ```
 </CodeGroup>
 
+An action that fails, such as a click outside the screen or a key that does not exist, says why in its result, and
+the ones after it answer `not_executed`: exactly what a computer-use model expects to hear back.
+
 </Step>
 </Steps>
+
+## Plug in your model
+
+You do not have to map a model's actions yourself. **Pass the model's output straight to Fibre and send Fibre's
+answer straight back**: `sandbox.computer` speaks each model's own format.
+
+<CodeGroup>
+```typescript title="Claude" norun reason="needs an Anthropic API key"
+messages.push({ role: "user", content: await desk.computer.anthropic(reply.content) });
+```
+
+```typescript title="OpenAI" norun reason="needs an OpenAI API key"
+const outputs = await Promise.all(calls.map((call) => desk.computer.openai(call)));
+```
+
+```typescript title="Gemini" norun reason="needs a Gemini API key"
+const results = await desk.computer.gemini(functionCalls);
+```
+</CodeGroup>
+
+<CardGroup cols={3}>
+  <Card title="Claude" icon="robot" href="/build-with-ai/computer-use-claude">
+    Claude's computer-use tool on a Fibre desktop, the whole loop.
+  </Card>
+  <Card title="OpenAI" icon="robot" href="/build-with-ai/computer-use-openai">
+    OpenAI's computer tool, with its safety checks.
+  </Card>
+  <Card title="Gemini" icon="robot" href="/build-with-ai/computer-use-gemini">
+    Gemini's computer use, coordinates scaled for you.
+  </Card>
+</CardGroup>
 
 ## What is on the desktop
 
@@ -249,7 +294,7 @@ The desktop comes with these applications and tools:
 |---|---|
 | Desktop | A full Linux desktop with a taskbar and windows |
 | Apps | Chromium, a terminal, a file manager, **VS Code** (in the browser) |
-| Computer-use tools | `scrot` for screenshots, `xdotool` for mouse and keyboard |
+| Computer use | `sandbox.computer` and `fibre computer`; `scrot` and `xdotool` for your own scripts |
 | Screen | Display `:1` |
 
 ## Sleep
@@ -263,7 +308,7 @@ new link, or making any call, wakes it **with the same windows, tabs and editor*
 <CodeGroup>
 ```bash title="CLI" run
 fibre delete "$DESK"
-rm -f screen.png
+rm -f screen.png after.png
 ```
 
 ```typescript title="TypeScript" run

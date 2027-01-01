@@ -1,0 +1,136 @@
+---
+title: "Computer use with Claude"
+sidebarTitle: "Claude"
+icon: "computer-mouse"
+description: "Give Claude a real Linux desktop to work on: Claude's computer-use calls go straight to a Fibre desktop and its answers go straight back, one call a turn, screenshots included."
+---
+
+Claude can use a computer the way a person does: it looks at the screen, clicks, types and presses keys. **Fibre
+gives it the computer**: a full Linux desktop with a browser, a terminal and VS Code, in its own sandbox, that
+sleeps with its windows open when Claude is done and wakes exactly as it was.
+
+The glue is one line. **`desk.computer.anthropic()` takes the `tool_use` blocks of Claude's answer and returns the
+`tool_result` blocks for your next message**, in Claude's own format: screenshots as images, the pointer's position
+as text, a failed action as an error and the ones after it as not executed. No mapping code, and the whole turn is
+one call to Fibre.
+
+## Set up
+
+<CodeGroup>
+```bash title="TypeScript" norun reason="installs packages"
+npm install @fibre-dev/sdk @anthropic-ai/sdk
+```
+
+```bash title="Python" norun reason="installs packages"
+pip install fibre-sdk anthropic
+```
+</CodeGroup>
+
+Set `FIBRE_API_KEY` and `ANTHROPIC_API_KEY` in your environment.
+
+## The loop
+
+<CodeGroup>
+```typescript title="TypeScript" norun reason="needs an Anthropic API key"
+import Anthropic from "@anthropic-ai/sdk";
+import { Sandbox } from "@fibre-dev/sdk";
+
+const claude = new Anthropic();
+const desk = await Sandbox.create({ needs: ["desktop"], lifetime: 3600 });
+console.log("watch it:", desk.data.desktop_url);
+
+const messages: Anthropic.MessageParam[] = [
+  { role: "user", content: "Open the browser and find today's weather in Paris." },
+];
+
+while (true) {
+  const reply = await claude.messages.create({
+    model: "claude-opus-5-6",
+    max_tokens: 16000,
+    tools: [{ type: "computer_toolset_20260801" } as any],
+    messages,
+  });
+  messages.push({ role: "assistant", content: reply.content });
+  if (reply.stop_reason !== "tool_use") break;
+
+  // Claude's actions run on the desktop; its answers come back in Claude's format
+  messages.push({ role: "user", content: await desk.computer.anthropic(reply.content) });
+}
+
+console.log(messages.at(-1));
+await desk.delete();
+```
+
+```python title="Python" norun reason="needs an Anthropic API key"
+import anthropic
+from fibre import Sandbox
+
+claude = anthropic.Anthropic()
+desk = Sandbox.create(needs=["desktop"], lifetime=3600)
+print("watch it:", desk.data["desktop_url"])
+
+messages = [{"role": "user", "content": "Open the browser and find today's weather in Paris."}]
+
+while True:
+    reply = claude.messages.create(
+        model="claude-opus-5-6",
+        max_tokens=16000,
+        tools=[{"type": "computer_toolset_20260801"}],
+        messages=messages,
+    )
+    messages.append({"role": "assistant", "content": reply.content})
+    if reply.stop_reason != "tool_use":
+        break
+
+    # Claude's actions run on the desktop; its answers come back in Claude's format
+    messages.append({"role": "user", "content": desk.computer.anthropic(reply.content)})
+
+print(messages[-1])
+desk.delete()
+```
+</CodeGroup>
+
+Open the `desktop_url` link while it runs and **watch Claude work**, or take over with your own mouse and keyboard
+when it needs a hand.
+
+## What Fibre does with Claude's calls
+
+| Claude asks for | Fibre |
+|---|---|
+| `screenshot` | the screen, as an image in the result |
+| `zoom` | that region at full size, as an image; coordinates stay those of the whole screen |
+| `left_click`, `right_click`, `middle_click`, `double_click`, `triple_click` | the click, with any keys Claude holds (`shift`, `ctrl`) |
+| `left_click_drag`, `mouse_move`, `left_mouse_down`, `left_mouse_up` | the pointer and the left button |
+| `scroll` | wheel clicks, in any direction, at a point |
+| `type`, `key`, `hold_key` | text and keys, every key name Claude writes |
+| `cursor_position` | `X=…, Y=…` |
+| `wait` | a pause |
+
+- **Several calls in one turn are one request to Fibre.** They run in order; the first that fails stops the rest,
+  which are answered with Claude's own "not executed" text.
+- **Other tools in the same answer are left to you.** `anthropic()` picks out the computer calls; answer your own
+  tools' `tool_use` blocks in the same `user` message.
+- **Add a screenshot after a turn** that did not end with one: `desk.computer.anthropic(reply.content, { screenshotAfter: true })`
+  (`screenshot_after=True` in Python).
+- **The screen is 1280×800**, inside Claude's image limits as it is: nothing to scale.
+
+## Tips
+
+- **Give each task its own desktop**, labelled with the user or the job: `Sandbox.create({ needs: ["desktop"], labels: { user: "42" } })`.
+  Thousands can run side by side, each isolated.
+- **Keep a desktop between tasks.** It sleeps with its windows, tabs and logins when nobody uses it and costs
+  nothing for compute while it sleeps. The next call wakes it where it was.
+- **Show it in your app.** An [embed link](/connect/embed) puts the live desktop in an `<iframe>` on your site,
+  watch-only if you like, while your key stays on your server.
+- **Save a ready desktop** (logged in, apps open) as a [snapshot](/setup/snapshots) and start every task from it.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Desktop" icon="desktop" href="/connect/desktop">
+    Everything a desktop sandbox can do, and the calls one by one.
+  </Card>
+  <Card title="Computer use with OpenAI" icon="robot" href="/build-with-ai/computer-use-openai">
+    The same desktop, driven by OpenAI's computer tool.
+  </Card>
+</CardGroup>

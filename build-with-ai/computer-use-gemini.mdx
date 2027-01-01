@@ -1,0 +1,106 @@
+---
+title: "Computer use with Gemini"
+sidebarTitle: "Gemini"
+icon: "computer-mouse"
+description: "Run Gemini's computer use on a real Linux desktop: its function calls go straight to a Fibre desktop, its 0-999 coordinates are scaled for you, and the function results come back with the screenshot."
+---
+
+Gemini's computer use (the `desktop` environment) answers with **function calls**: `click`, `type`, `hotkey`,
+`scroll`, `drag_and_drop` and more, with coordinates on a 0–999 grid. **Fibre runs them on a real Linux desktop**
+(a browser, a terminal and VS Code, in its own sandbox), scales the coordinates to the screen, and returns a
+`function_result` for each call, with the screenshot on the last: `desk.computer.gemini(calls)`.
+
+## The loop
+
+Whatever client you call Gemini with, the turn is the same: take the function calls from its answer, give them to
+Fibre, and send the results back.
+
+<CodeGroup>
+```typescript title="TypeScript" norun reason="needs a Gemini API key"
+import { Sandbox } from "@fibre-dev/sdk";
+
+const desk = await Sandbox.create({ needs: ["desktop"], lifetime: 3600 });
+console.log("watch it:", desk.data.desktop_url);
+
+let answer = await askGemini({ task: "Open the browser and find today's weather in Paris.", environment: "desktop" });
+
+while (true) {
+  const calls = answer.steps.filter((step: any) => step.type === "function_call");
+  if (calls.length === 0) break;
+
+  // every call runs on the desktop; the last result carries the screenshot
+  const results = await desk.computer.gemini(calls);
+  answer = await askGemini({ previous: answer, results });
+}
+
+await desk.delete();
+```
+
+```python title="Python" norun reason="needs a Gemini API key"
+from fibre import Sandbox
+
+desk = Sandbox.create(needs=["desktop"], lifetime=3600)
+print("watch it:", desk.data["desktop_url"])
+
+answer = ask_gemini(task="Open the browser and find today's weather in Paris.", environment="desktop")
+
+while True:
+    calls = [step for step in answer.steps if step.type == "function_call"]
+    if not calls:
+        break
+
+    # every call runs on the desktop; the last result carries the screenshot
+    results = desk.computer.gemini(calls)
+    answer = ask_gemini(previous=answer, results=results)
+
+desk.delete()
+```
+</CodeGroup>
+
+`gemini()` takes the calls as Gemini's SDKs give them (`function_call` steps, or `functionCall` parts) and as plain
+objects.
+
+## Safety decisions
+
+When a call carries a `safety_decision` of `require_confirmation`, **Fibre never confirms for you**: without an
+answer nothing runs and `gemini()` raises an error with the model's explanation. Answer with `onSafetyCheck`
+(`on_safety_check` in Python); a yes adds the `safety_acknowledgement` to that call's result. A `blocked` decision
+always stops the turn.
+
+<CodeGroup>
+```typescript title="TypeScript" norun reason="needs a Gemini API key"
+const results = await desk.computer.gemini(calls, { onSafetyCheck: async ({ message }) => askTheUser(message) });
+```
+
+```python title="Python" norun reason="needs a Gemini API key"
+results = desk.computer.gemini(calls, on_safety_check=lambda check: ask_the_user(check["message"]))
+```
+</CodeGroup>
+
+## What Fibre does with Gemini's calls
+
+| Gemini calls | Fibre |
+|---|---|
+| `click`, `double_click`, `triple_click`, `middle_click`, `right_click` | the click at `x`, `y` |
+| `move`, `mouse_down`, `mouse_up` | the pointer and the left button |
+| `type` | the text, then Enter with `press_enter` |
+| `press_key`, `hotkey`, `key_down`, `key_up` | keys and combinations; a key still held is let go at the end of the turn |
+| `scroll` | `magnitude_in_pixels` as wheel clicks, in `direction`, at `x`, `y` |
+| `drag_and_drop` | the left button from the start to the end |
+| `wait`, `take_screenshot` | a pause, and a screenshot after every turn anyway |
+| `navigate`, `go_back`, `go_forward` | the browser's address bar and back and forward keys |
+
+- **The 0–999 grid is scaled to the 1280×800 screen** for you.
+- **All of a turn's calls are one request to Fibre.** A call that fails stops the rest; its result and the ones
+  after it say so in `error`.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Desktop" icon="desktop" href="/connect/desktop">
+    Everything a desktop sandbox can do, and the calls one by one.
+  </Card>
+  <Card title="Computer use with Claude" icon="robot" href="/build-with-ai/computer-use-claude">
+    The same desktop, driven by Claude's computer-use tool.
+  </Card>
+</CardGroup>

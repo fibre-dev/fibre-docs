@@ -62,7 +62,7 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 
 | Code | Status | Meaning |
 |---|---|---|
-| <span id="session_forbidden">`session_forbidden`</span> | 403 | A session reaches its sandbox's files, commands and terminal only: do the rest from your server. See [sessions](/connect/embed#build-your-own-interface-sessions) |
+| <span id="session_forbidden">`session_forbidden`</span> | 403 | A session reaches its sandbox's files, commands, terminal and desktop only: do the rest from your server. See [sessions](/connect/embed#build-your-own-interface-sessions) |
 | <span id="browser_key_refused">`browser_key_refused`</span> | 403 | An API key was sent from a web page on another site: give the page a session (`POST /v1/sandboxes/{id}/sessions`) instead |
 ## Sandboxes
 
@@ -93,6 +93,8 @@ support) and `docs_url` (this page, at the code). How to handle them in code, an
 | <span id="exec_failed">`exec_failed`</span> | 502 | The command could not be run in the sandbox |
 | <span id="sandbox_unreachable">`sandbox_unreachable`</span> | 502 | The sandbox did not answer at its address: its app is not listening on the exposed port, or it is starting |
 | <span id="exec_timeout">`exec_timeout`</span> | 504 | The command ran past exec's 30 s limit and was stopped: start long commands in the background |
+| <span id="desktop_required">`desktop_required`</span> | 409 | The sandbox has no desktop: create it with `needs: ["desktop"]` to use the [computer calls](/connect/desktop#let-an-agent-drive-it) |
+| <span id="invalid_action">`invalid_action`</span> | 400 | A computer action is malformed or past a limit of one call; `field` names it (`actions[3].coordinate`). Split a long turn over two calls |
 | <span id="engine_unreachable">`engine_unreachable`</span> | 502 | The sandbox's host did not answer: retry |
 
 ## Commands

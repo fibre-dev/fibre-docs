@@ -185,6 +185,14 @@
             ]
           },
           {
+            "group": "Computer use",
+            "pages": [
+              "build-with-ai/computer-use-claude",
+              "build-with-ai/computer-use-openai",
+              "build-with-ai/computer-use-gemini"
+            ]
+          },
+          {
             "group": "Agent SDKs and frameworks",
             "pages": [
               "build-with-ai/claude-agent-sdk",
@@ -241,7 +249,9 @@
             "pages": [
               "POST /v1/sandboxes/{id}/browser",
               "DELETE /v1/sandboxes/{id}/browser",
-              "POST /v1/sandboxes/{id}/desktop"
+              "POST /v1/sandboxes/{id}/desktop",
+              "POST /v1/sandboxes/{id}/computer",
+              "GET /v1/sandboxes/{id}/computer/screenshot"
             ]
           },
           {

@@ -181,9 +181,16 @@ sbx.close_browser()
 
 desk = Sandbox.create(needs=["desktop"])
 link = desk.desktop()  # link.url: a single-use link to watch and use it
+
+png = desk.computer.screenshot()  # drive it as a computer-use model does
+desk.computer.click(640, 400)
+desk.computer.type("hello")
+messages.append({"role": "user", "content": desk.computer.anthropic(reply.content)})  # Claude's turn, in one call
 ```
 
-Read more in [browser](/connect/browser) and [desktop](/connect/desktop).
+Read more in [browser](/connect/browser), [desktop](/connect/desktop) and computer use with
+[Claude](/build-with-ai/computer-use-claude), [OpenAI](/build-with-ai/computer-use-openai) or
+[Gemini](/build-with-ai/computer-use-gemini). `AsyncSandbox` has the same calls, awaited.
 
 ## Secrets
 
@@ -287,6 +294,7 @@ For reference, here is every class and method in the SDK:
 | `sbx.snapshot(name=…)` | Take a snapshot: its whole state, with memory |
 | `sbx.browser(ttl=…)`, `sbx.close_browser()` | Links to its browser; close it |
 | `sbx.desktop()` | A link to its desktop |
+| `sbx.computer` | Its desktop for computer use: `screenshot(region=…)`, `click`, `move`, `drag`, `scroll`, `type`, `key`, `cursor`, `act(actions, screenshot=…)`, and `anthropic()`, `openai()`, `gemini()` for each model's own calls |
 | `sbx.delete()`, `with Sandbox.create() as sbx:` | Delete it |
 | Properties | `id`, `status`, `runtime`, `runtime_reason`, `url`, `hostname`, `labels`, `secrets`, `expires_at`, `idle_timeout`, `data` |
 

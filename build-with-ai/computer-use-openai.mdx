@@ -1,0 +1,132 @@
+---
+title: "Computer use with OpenAI"
+sidebarTitle: "OpenAI"
+icon: "computer-mouse"
+description: "Run OpenAI's computer tool on a real Linux desktop: each computer_call goes straight to a Fibre desktop and its computer_call_output comes straight back, with the screenshot."
+---
+
+OpenAI's computer tool sends **`computer_call` items**: a batch of clicks, keys, scrolls and typing, and it wants a
+screenshot back after each batch. **Fibre runs the batch on a real Linux desktop** (a browser, a terminal and
+VS Code, in its own sandbox) and returns the `computer_call_output` with the screenshot, in one call:
+`desk.computer.openai(call)`.
+
+## Set up
+
+<CodeGroup>
+```bash title="TypeScript" norun reason="installs packages"
+npm install @fibre-dev/sdk openai
+```
+
+```bash title="Python" norun reason="installs packages"
+pip install fibre-sdk openai
+```
+</CodeGroup>
+
+Set `FIBRE_API_KEY` and `OPENAI_API_KEY` in your environment.
+
+## The loop
+
+<CodeGroup>
+```typescript title="TypeScript" norun reason="needs an OpenAI API key"
+import OpenAI from "openai";
+import { Sandbox } from "@fibre-dev/sdk";
+
+const openai = new OpenAI();
+const desk = await Sandbox.create({ needs: ["desktop"], lifetime: 3600 });
+console.log("watch it:", desk.data.desktop_url);
+
+const model = "gpt-5.6"; // a model with the computer tool
+let response = await openai.responses.create({
+  model,
+  tools: [{ type: "computer" } as any],
+  input: "Open the browser and find today's weather in Paris.",
+});
+
+while (true) {
+  const calls = response.output.filter((item: any) => item.type === "computer_call");
+  if (calls.length === 0) break;
+
+  // each batch runs on the desktop; the output carries the screenshot after it
+  const outputs = [];
+  for (const call of calls) outputs.push(await desk.computer.openai(call));
+
+  response = await openai.responses.create({ model, tools: [{ type: "computer" } as any], previous_response_id: response.id, input: outputs });
+}
+
+console.log(response.output_text);
+await desk.delete();
+```
+
+```python title="Python" norun reason="needs an OpenAI API key"
+from openai import OpenAI
+from fibre import Sandbox
+
+openai = OpenAI()
+desk = Sandbox.create(needs=["desktop"], lifetime=3600)
+print("watch it:", desk.data["desktop_url"])
+
+model = "gpt-5.6"  # a model with the computer tool
+response = openai.responses.create(model=model, tools=[{"type": "computer"}], input="Open the browser and find today's weather in Paris.")
+
+while True:
+    calls = [item for item in response.output if item.type == "computer_call"]
+    if not calls:
+        break
+
+    # each batch runs on the desktop; the output carries the screenshot after it
+    outputs = [desk.computer.openai(call) for call in calls]
+
+    response = openai.responses.create(model=model, tools=[{"type": "computer"}], previous_response_id=response.id, input=outputs)
+
+print(response.output_text)
+desk.delete()
+```
+</CodeGroup>
+
+## Safety checks
+
+Sometimes the model asks you to confirm before it acts (`pending_safety_checks`). **Fibre never confirms for you**:
+without an answer nothing runs and `openai()` raises an error with the model's message. Answer with
+`onSafetyCheck`, for example by asking the user:
+
+<CodeGroup>
+```typescript title="TypeScript" norun reason="needs an OpenAI API key"
+const output = await desk.computer.openai(call, {
+  onSafetyCheck: async ({ message }) => askTheUser(message), // true to go ahead
+});
+```
+
+```python title="Python" norun reason="needs an OpenAI API key"
+output = desk.computer.openai(call, on_safety_check=lambda check: ask_the_user(check["message"]))  # True to go ahead
+```
+</CodeGroup>
+
+When the answer is yes, the output carries `acknowledged_safety_checks` as the API expects.
+
+## What Fibre does with OpenAI's actions
+
+| The model sends | Fibre |
+|---|---|
+| `click` (`left`, `right`, `wheel`) | the click, with any `keys` held |
+| `click` (`back`, `forward`) | the browser's back or forward keys |
+| `double_click`, `move` | the same, at `x`, `y` |
+| `drag` | the left button along every point of `path` |
+| `scroll` | `scroll_x` and `scroll_y` as wheel clicks, at `x`, `y` |
+| `keypress` | the keys together, `["CTRL", "A"]` is ctrl+a |
+| `type`, `wait`, `screenshot` | text, a pause, and a screenshot after every batch anyway |
+
+- **A batch is one request to Fibre**, the screenshot included. An action that fails stops the rest of the batch,
+  and the screenshot shows the model where things stand.
+- **The screen is 1280×800**, a size the model reads as it is: coordinates need no scaling.
+- The older single-action form (`call.action`) works too.
+
+## Related
+
+<CardGroup cols={2}>
+  <Card title="Desktop" icon="desktop" href="/connect/desktop">
+    Everything a desktop sandbox can do, and the calls one by one.
+  </Card>
+  <Card title="Computer use with Claude" icon="robot" href="/build-with-ai/computer-use-claude">
+    The same desktop, driven by Claude's computer-use tool.
+  </Card>
+</CardGroup>
